@@ -1,1656 +1,1511 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="体重管理">
-<title>体重・カロリー管理</title>
-<style>
-  :root {
-    --bg: #f4f6f9;
-    --surface: #ffffff;
-    --surface-2: #eef2f6;
-    --border: #dfe5ec;
-    --text: #18202c;
-    --text-muted: #5d6a7c;
-    --primary: #2563eb;
-    --primary-hover: #1d4ed8;
-    --primary-soft: rgba(37, 99, 235, 0.10);
-    --danger: #dc2626;
-    --danger-soft: rgba(220, 38, 38, 0.10);
-    --green: #059669;
-    --green-soft: rgba(5, 150, 105, 0.12);
-    --amber: #d97706;
-    --bar-meal: #3b82f6;
-    --bar-snack: #f59e0b;
-    --grid: #e5eaf0;
-    --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
-    --radius: 16px;
-  }
-
-  [data-theme="dark"] {
-    --bg: #0f141c;
-    --surface: #18202c;
-    --surface-2: #222c3c;
-    --border: #2e3b4e;
-    --text: #eef2f7;
-    --text-muted: #98a6b8;
-    --primary: #60a5fa;
-    --primary-hover: #3b82f6;
-    --primary-soft: rgba(96, 165, 250, 0.16);
-    --danger: #f87171;
-    --danger-soft: rgba(248, 113, 113, 0.16);
-    --green: #34d399;
-    --green-soft: rgba(52, 211, 153, 0.16);
-    --amber: #fbbf24;
-    --bar-meal: #60a5fa;
-    --bar-snack: #fbbf24;
-    --grid: #2a3648;
-    --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
-  }
-
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
-  html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", sans-serif;
-    line-height: 1.5;
-    overflow-x: hidden;
-  }
-
-  .app {
-    max-width: 480px;
-    margin: 0 auto;
-    padding: 12px 14px 40px;
-  }
-
-  /* Header */
-  .header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  .header h1 {
-    font-size: 1.15rem;
-    font-weight: 700;
-    margin: 0;
-    letter-spacing: -0.01em;
-  }
-  .header-actions {
-    display: flex;
-    gap: 6px;
-  }
-  .icon-btn {
-    background: var(--surface);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 7px 10px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-    min-height: 36px;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .icon-btn:active { transform: scale(0.97); }
-  .icon-btn.active {
-    background: var(--primary-soft);
-    color: var(--primary);
-    border-color: var(--primary);
-  }
-
-  /* Banner */
-  .banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    background: var(--primary-soft);
-    border: 1px solid var(--primary);
-    border-radius: 12px;
-    padding: 10px 12px;
-    margin-bottom: 12px;
-    font-size: 0.82rem;
-  }
-  .banner.hidden { display: none; }
-  .banner.warn {
-    background: var(--danger-soft);
-    border-color: var(--danger);
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-  }
-  .banner-btn {
-    background: var(--primary);
-    color: #fff;
-    border: none;
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-
-  /* Card */
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 16px;
-    margin-bottom: 14px;
-    box-shadow: var(--shadow);
-  }
-  .card-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  .card-title {
-    font-size: 1rem;
-    font-weight: 700;
-    margin: 0;
-  }
-  .badge {
-    font-size: 0.74rem;
-    font-weight: 600;
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: var(--surface-2);
-    color: var(--text-muted);
-  }
-  .badge.edit {
-    background: var(--primary-soft);
-    color: var(--primary);
-  }
-
-  /* Form */
-  .field { margin-bottom: 12px; }
-  .field label {
-    display: block;
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    margin-bottom: 5px;
-  }
-  .row-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .date-row {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-  }
-  .date-row input[type="date"] { flex: 1; min-width: 0; }
-  input[type="date"],
-  input[type="number"],
-  input[type="text"],
-  select,
-  textarea {
-    width: 100%;
-    min-height: 48px;
-    padding: 10px 12px;
-    font-size: 16px;
-    font-family: inherit;
-    color: var(--text);
-    background: var(--surface-2);
-    border: 1.5px solid transparent;
-    border-radius: 12px;
-    outline: none;
-    transition: border-color 0.15s;
-  }
-  input:focus, select:focus, textarea:focus {
-    border-color: var(--primary);
-    background: var(--surface);
-  }
-  .day-step-btn {
-    min-width: 42px;
-    min-height: 48px;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: var(--surface-2);
-    color: var(--text);
-    font-size: 0.9rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .total-box {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    background: var(--surface-2);
-    border-radius: 12px;
-    padding: 11px 14px;
-    margin-bottom: 12px;
-  }
-  .total-label { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; }
-  .total-val { font-size: 1.25rem; font-weight: 800; color: var(--primary); }
-  .total-val small { font-size: 0.82rem; font-weight: 600; margin-left: 2px; }
-
-  .btn-row { display: flex; gap: 8px; }
-  .btn {
-    flex: 1;
-    min-height: 50px;
-    border: none;
-    border-radius: 12px;
-    font-size: 0.98rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: opacity 0.15s, transform 0.1s;
-  }
-  .btn:active { transform: scale(0.98); }
-  .btn-primary { background: var(--primary); color: #fff; }
-  .btn-primary:hover { background: var(--primary-hover); }
-  .btn-secondary {
-    background: var(--surface-2);
-    color: var(--text);
-    border: 1px solid var(--border);
-  }
-  .btn-danger {
-    background: var(--danger-soft);
-    color: var(--danger);
-    border: 1px solid var(--danger);
-    flex: 0 0 auto;
-    padding: 0 16px;
-  }
-  .btn-sm {
-    min-height: 36px;
-    font-size: 0.82rem;
-    padding: 6px 12px;
-  }
-
-  /* Segmented control */
-  .seg {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
-    background: var(--surface-2);
-    padding: 4px;
-    border-radius: 12px;
-    margin-bottom: 10px;
-  }
-  .seg-2 { grid-template-columns: 1fr 1fr; }
-  .seg button {
-    border: none;
-    background: transparent;
-    color: var(--text-muted);
-    font-size: 0.82rem;
-    font-weight: 700;
-    padding: 8px 4px;
-    border-radius: 9px;
-    cursor: pointer;
-    min-height: 36px;
-  }
-  .seg button.active {
-    background: var(--surface);
-    color: var(--text);
-    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-  }
-
-  /* Legend & SVG */
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    font-size: 0.76rem;
-    color: var(--text-muted);
-    margin-bottom: 8px;
-  }
-  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
-  .swatch {
-    width: 14px;
-    height: 3px;
-    border-radius: 2px;
-    display: inline-block;
-  }
-  .swatch.dashed-red { border-top: 2.5px dashed var(--danger); height: 0; }
-  .swatch.dashed-green { border-top: 2.5px dashed var(--green); height: 0; }
-  .swatch.box { width: 10px; height: 10px; border-radius: 3px; }
-
-  .chart-wrap {
-    width: 100%;
-    overflow: hidden;
-  }
-  .chart-wrap svg {
-    width: 100%;
-    height: auto;
-    display: block;
-  }
-
-  /* Info / Prompt box */
-  .notice {
-    background: var(--surface-2);
-    border-radius: 12px;
-    padding: 11px 12px;
-    font-size: 0.82rem;
-    color: var(--text-muted);
-    margin-top: 10px;
-  }
-  .notice.prompt {
-    border: 1px dashed var(--primary);
-    background: var(--primary-soft);
-    color: var(--text);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  /* KPI pills */
-  .kpi-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: 10px;
-  }
-  .kpi {
-    background: var(--surface-2);
-    border-radius: 12px;
-    padding: 9px 11px;
-  }
-  .kpi-label { font-size: 0.74rem; color: var(--text-muted); }
-  .kpi-val { font-size: 1rem; font-weight: 800; margin-top: 2px; }
-
-  /* Forecast Table */
-  .table-wrap { margin-top: 12px; }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.83rem;
-  }
-  th, td {
-    padding: 8px 6px;
-    border-bottom: 1px solid var(--border);
-    text-align: right;
-  }
-  th:first-child, td:first-child { text-align: left; }
-  th {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    font-weight: 600;
-  }
-  tr:last-child td { border-bottom: none; }
-  .delta {
-    display: block;
-    font-size: 0.73rem;
-    font-weight: 600;
-  }
-  .delta.down { color: var(--green); }
-  .delta.up { color: var(--danger); }
-  .delta.flat { color: var(--text-muted); }
-
-  /* Disclaimer */
-  .disclaimer {
-    margin-top: 10px;
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    line-height: 1.5;
-  }
-
-  /* History List */
-  .history-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .history-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    background: var(--surface-2);
-    border: 1.5px solid transparent;
-    border-radius: 12px;
-    padding: 11px 12px;
-    cursor: pointer;
-    transition: border-color 0.15s;
-  }
-  .history-item:hover { border-color: var(--primary); }
-  .history-item.selected { border-color: var(--primary); background: var(--primary-soft); }
-  .h-left { min-width: 0; }
-  .h-date { font-size: 0.82rem; font-weight: 700; color: var(--text-muted); }
-  .h-cal { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
-  .h-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-  }
-  .h-weight { font-size: 1.08rem; font-weight: 800; }
-  .h-del {
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-    border-radius: 8px;
-    padding: 6px 8px;
-    font-size: 0.75rem;
-    cursor: pointer;
-    min-height: 32px;
-  }
-  .h-del.confirm {
-    background: var(--danger);
-    color: #fff;
-    border-color: var(--danger);
-    font-weight: 700;
-  }
-
-  /* Collapsible panel */
-  .panel.hidden { display: none; }
-
-  /* Sync status */
-  .sync-status {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    margin-bottom: 10px;
-  }
-  .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--green);
-    display: inline-block;
-  }
-  .dot.warn { background: var(--amber); }
-
-  /* Toast */
-  .toast {
-    position: fixed;
-    left: 50%;
-    bottom: 20px;
-    transform: translateX(-50%) translateY(20px);
-    background: #111827;
-    color: #fff;
-    padding: 10px 16px;
-    border-radius: 999px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s, transform 0.2s;
-    z-index: 100;
-    max-width: 90vw;
-    text-align: center;
-  }
-  [data-theme="dark"] .toast { background: #e5e7eb; color: #111827; }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="体重管理" />
+  <title>体重・カロリー管理</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+  </style>
 </head>
-<body>
-<div class="app">
-  <header class="header">
-    <h1>体重・カロリー管理</h1>
-    <div class="header-actions">
-      <button type="button" class="icon-btn" id="btnProfileToggle" aria-expanded="false">プロフィール</button>
-      <button type="button" class="icon-btn" id="btnSyncToggle" aria-expanded="false">同期</button>
-      <button type="button" class="icon-btn" id="btnTheme" aria-label="テーマ切替">🌙</button>
-    </div>
-  </header>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <div class="max-w-md mx-auto min-h-screen flex flex-col bg-slate-50">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="activity" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight text-slate-900">体重・カロリー管理</h1>
+          <p id="headerSubtitle" class="text-xs text-slate-500">毎日の記録と推移予測</p>
+        </div>
+      </div>
+      <div id="saveBadge" class="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full transition-opacity duration-300 opacity-0">
+        保存済み
+      </div>
+    </header>
 
-  <div class="banner hidden" id="sampleBanner">
-    <span>動作イメージ用のサンプルデータを表示中です</span>
-    <button type="button" class="banner-btn" id="btnClearSample">消去して始める</button>
+    <!-- Demo Banner -->
+    <div id="demoBanner" class="hidden mx-4 mt-3 bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs text-sky-900 flex items-center justify-between gap-2">
+      <div class="leading-relaxed">
+        サンプル記録を表示中です。そのまま試すか、クリアして自分の記録を始められます。
+      </div>
+      <button id="btnStartFresh" type="button" class="shrink-0 bg-sky-600 hover:bg-sky-700 active:scale-95 text-white font-semibold px-3 py-1.5 rounded-lg transition">
+        クリア
+      </button>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-4 pt-3 pb-24 space-y-4">
+      <!-- TAB 1: RECORD -->
+      <section id="panel-record" class="tab-panel active space-y-4">
+        <!-- Date Selector -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-sm flex items-center justify-between gap-2">
+          <button id="btnPrevDay" type="button" aria-label="前の日" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-700 transition">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+          </button>
+          <div class="flex-1 flex items-center justify-center gap-2">
+            <input id="datePicker" type="date" class="text-sm font-semibold text-slate-800 bg-transparent text-center focus:outline-none cursor-pointer" />
+            <button id="btnToday" type="button" class="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition">
+              今日
+            </button>
+          </div>
+          <button id="btnNextDay" type="button" aria-label="次の日" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-700 transition">
+            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Weight Input Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <label for="weightInput" class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="scale" class="w-4 h-4 text-emerald-600"></i>
+              体重
+            </label>
+            <span id="weightDiffText" class="text-xs font-medium text-slate-500">前回比 --</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnWeightMinus" type="button" class="w-11 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-base transition">
+              -0.1
+            </button>
+            <div class="relative flex-1">
+              <input id="weightInput" type="number" step="0.1" min="20" max="300" inputmode="decimal" placeholder="例: 72.4" class="w-full h-12 pl-4 pr-10 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 text-2xl font-bold text-center text-slate-900 outline-none transition" />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">kg</span>
+            </div>
+            <button id="btnWeightPlus" type="button" class="w-11 h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-base transition">
+              +0.1
+            </button>
+          </div>
+        </div>
+
+        <!-- Food & Calorie Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-baseline justify-between">
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="utensils" class="w-4 h-4 text-amber-500"></i>
+              食べたもの・カロリー
+            </h2>
+            <div class="text-right">
+              <span id="dailyCalTotal" class="text-xl font-bold text-amber-600">0</span>
+              <span class="text-xs font-semibold text-slate-500 ml-0.5">kcal</span>
+            </div>
+          </div>
+
+          <!-- TDEE Balance Bar -->
+          <div class="bg-slate-50 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+            <span class="text-slate-600">推定維持カロリー: <strong id="recordTdeeText" class="text-slate-800 font-semibold">-- kcal</strong></span>
+            <span id="recordCalBalance" class="font-semibold text-slate-500">--</span>
+          </div>
+
+          <!-- Add Food Form -->
+          <form id="foodForm" class="flex gap-2">
+            <input id="foodNameInput" type="text" placeholder="食べたもの（例: 鮭おにぎり）" class="flex-1 min-w-0 h-11 px-3 rounded-xl border border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 text-sm outline-none transition" />
+            <div class="relative w-24 shrink-0">
+              <input id="foodCalInput" type="number" min="0" max="10000" inputmode="numeric" placeholder="数値" class="w-full h-11 pl-2.5 pr-7 rounded-xl border border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 text-sm font-semibold text-right outline-none transition" />
+              <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">kcal</span>
+            </div>
+            <button type="submit" class="h-11 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-semibold text-sm shrink-0 transition">
+              追加
+            </button>
+          </form>
+
+          <!-- Recent Food Quick Chips -->
+          <div id="recentFoodsWrap" class="hidden space-y-1.5">
+            <p class="text-[11px] font-medium text-slate-400">よく食べるもの（タップで追加）</p>
+            <div id="recentFoodsList" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Food List -->
+          <ul id="foodList" class="divide-y divide-slate-100"></ul>
+          <p id="foodEmptyState" class="text-center text-xs text-slate-400 py-3">
+            1品ずつ追加すると、その日の合計カロリーを自動集計します。
+          </p>
+        </div>
+
+        <!-- Memo Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">
+          <label for="memoInput" class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="notebook-pen" class="w-4 h-4 text-indigo-500"></i>
+            その日のメモ
+          </label>
+          <textarea id="memoInput" rows="3" placeholder="外食・イベント・運動・体調など（3行程度）" class="w-full p-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 text-sm leading-relaxed outline-none resize-none transition"></textarea>
+        </div>
+      </section>
+
+      <!-- TAB 2: CHARTS & FORECAST -->
+      <section id="panel-charts" class="tab-panel space-y-4">
+        <!-- Range & Forecast Controls -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-500 shrink-0">表示期間</span>
+            <div id="rangeButtons" class="grid grid-cols-4 gap-1 flex-1">
+              <button type="button" data-range="14" class="range-btn py-1.5 text-xs font-semibold rounded-lg transition">14日</button>
+              <button type="button" data-range="30" class="range-btn py-1.5 text-xs font-semibold rounded-lg transition">30日</button>
+              <button type="button" data-range="90" class="range-btn py-1.5 text-xs font-semibold rounded-lg transition">90日</button>
+              <button type="button" data-range="all" class="range-btn py-1.5 text-xs font-semibold rounded-lg transition">全期間</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-500 shrink-0">予測表示</span>
+            <div id="forecastButtons" class="grid grid-cols-3 gap-1 flex-1">
+              <button type="button" data-forecast="0" class="forecast-btn py-1.5 text-xs font-semibold rounded-lg transition">なし</button>
+              <button type="button" data-forecast="30" class="forecast-btn py-1.5 text-xs font-semibold rounded-lg transition">30日先</button>
+              <button type="button" data-forecast="90" class="forecast-btn py-1.5 text-xs font-semibold rounded-lg transition">90日先</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weight Chart Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="trending-down" class="w-4 h-4 text-emerald-600"></i>
+              体重の推移と予測
+            </h2>
+            <span id="weightStatsBadge" class="text-xs font-medium text-slate-500">--</span>
+          </div>
+          <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600">
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-0.5 bg-emerald-600 inline-block"></span>実測体重
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-0.5 border-t-2 border-dashed border-teal-500 inline-block"></span>実績トレンド予測
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-0.5 border-t-2 border-dashed border-indigo-500 inline-block"></span>カロリー逆算予測
+            </span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="weightChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Prediction Summary Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="compass" class="w-4 h-4 text-indigo-600"></i>
+            2つの予測の比較
+          </h3>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="rounded-xl bg-teal-50 border border-teal-100 p-3">
+              <p class="text-[11px] font-semibold text-teal-800">実績トレンド予測</p>
+              <p id="predTrendVal" class="text-lg font-bold text-teal-900 mt-0.5">-- kg</p>
+              <p id="predTrendSub" class="text-[11px] text-teal-700 mt-0.5">--</p>
+            </div>
+            <div class="rounded-xl bg-indigo-50 border border-indigo-100 p-3">
+              <p class="text-[11px] font-semibold text-indigo-800">カロリー逆算予測</p>
+              <p id="predCalVal" class="text-lg font-bold text-indigo-900 mt-0.5">-- kg</p>
+              <p id="predCalSub" class="text-[11px] text-indigo-700 mt-0.5">--</p>
+            </div>
+          </div>
+          <p id="predMetaNote" class="text-xs text-slate-500 leading-relaxed">
+            --
+          </p>
+        </div>
+
+        <!-- Calorie Chart Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i>
+              摂取カロリーの推移
+            </h2>
+            <span id="calStatsBadge" class="text-xs font-medium text-slate-500">--</span>
+          </div>
+          <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600">
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-0.5 bg-amber-500 inline-block"></span>摂取カロリー
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-0.5 border-t-2 border-dashed border-slate-400 inline-block"></span>推定維持カロリー
+            </span>
+          </div>
+          <div class="relative h-56">
+            <canvas id="calorieChart"></canvas>
+          </div>
+          <p class="text-[11px] text-slate-400">
+            縦軸は0からではなく、表示期間内の最小値付近から自動調整しています。
+          </p>
+        </div>
+
+        <!-- History List -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">記録一覧（タップで編集）</h3>
+            <span id="historyCount" class="text-xs text-slate-400">0件</span>
+          </div>
+          <div id="historyList" class="divide-y divide-slate-100 max-h-80 overflow-y-auto"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SETTINGS & SIMULATOR -->
+      <section id="panel-settings" class="tab-panel space-y-4">
+        <!-- Profile Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3.5">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="user-cog" class="w-4 h-4 text-emerald-600"></i>
+              維持カロリー推定プロフィール
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Mifflin-St Jeor式で基礎代謝と維持カロリーを推定します。</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="profSex" class="block text-xs font-semibold text-slate-600 mb-1">性別</label>
+              <select id="profSex" class="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-emerald-500">
+                <option value="male">男性</option>
+                <option value="female">女性</option>
+              </select>
+            </div>
+            <div>
+              <label for="profAge" class="block text-xs font-semibold text-slate-600 mb-1">年齢（歳）</label>
+              <input id="profAge" type="number" min="10" max="110" inputmode="numeric" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label for="profHeight" class="block text-xs font-semibold text-slate-600 mb-1">身長（cm）</label>
+              <input id="profHeight" type="number" min="100" max="230" step="0.5" inputmode="decimal" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label for="profActivity" class="block text-xs font-semibold text-slate-600 mb-1">活動レベル</label>
+              <select id="profActivity" class="w-full h-10 px-2.5 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:border-emerald-500">
+                <option value="1.2">低め (1.2・座り仕事中心)</option>
+                <option value="1.375">やや軽め (1.375・通勤/軽い運動)</option>
+                <option value="1.55">普通 (1.55・週3〜5回運動)</option>
+                <option value="1.725">高め (1.725・激しい運動)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <p class="text-[11px] text-slate-500">推定基礎代謝 (BMR)</p>
+              <p id="settingsBmr" class="text-base font-bold text-slate-800 mt-0.5">-- kcal</p>
+            </div>
+            <div class="bg-emerald-50 rounded-xl p-3 border border-emerald-100">
+              <p class="text-[11px] text-emerald-800">推定維持カロリー (TDEE)</p>
+              <p id="settingsTdee" class="text-base font-bold text-emerald-900 mt-0.5">-- kcal</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-Month Calorie Simulator Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="calculator" class="w-4 h-4 text-indigo-600"></i>
+              3か月ごとの体重シミュレーター
+            </h2>
+            <button id="btnSimPreset95" type="button" class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg transition">
+              95kg・2400kcal例
+            </button>
+          </div>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            体重が減ると維持カロリーも下がる仕組み（7,200kcal ≒ 1kg）で、3か月ごとの変化を試算します。
+          </p>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="simWeight" class="block text-xs font-semibold text-slate-600 mb-1">開始体重（kg）</label>
+              <input id="simWeight" type="number" step="0.1" min="30" max="250" inputmode="decimal" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-semibold outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label for="simIntake" class="block text-xs font-semibold text-slate-600 mb-1">毎日の摂取（kcal）</label>
+              <input id="simIntake" type="number" step="50" min="800" max="6000" inputmode="numeric" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-semibold outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+
+          <div class="overflow-hidden rounded-xl border border-slate-200">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th class="py-2 px-3 font-semibold">時期</th>
+                  <th class="py-2 px-3 font-semibold text-right">予測体重</th>
+                  <th class="py-2 px-3 font-semibold text-right">変化</th>
+                  <th class="py-2 px-3 font-semibold text-right">維持目安</th>
+                </tr>
+              </thead>
+              <tbody id="simTableBody" class="divide-y divide-slate-100 text-slate-800"></tbody>
+            </table>
+          </div>
+          <p id="simEquilibriumText" class="text-xs text-slate-500"></p>
+        </div>
+
+        <!-- Data Management Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="database" class="w-4 h-4 text-slate-600"></i>
+            データ管理（この端末に保存）
+          </h2>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btnExportJson" type="button" class="h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              バックアップ保存
+            </button>
+            <label for="importJsonInput" class="h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              データ復元
+              <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btnLoadDemo" type="button" class="h-10 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+              サンプル読込
+            </button>
+            <button id="btnResetAll" type="button" class="h-10 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">
+              全データ削除
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 safe-bottom">
+      <div class="max-w-md mx-auto grid grid-cols-3 h-16">
+        <button type="button" data-tab="record" class="nav-btn flex flex-col items-center justify-center gap-1 text-emerald-600 font-semibold">
+          <i data-lucide="pen-line" class="w-5 h-5"></i>
+          <span class="text-[11px]">記録</span>
+        </button>
+        <button type="button" data-tab="charts" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium">
+          <i data-lucide="line-chart" class="w-5 h-5"></i>
+          <span class="text-[11px]">グラフ・予測</span>
+        </button>
+        <button type="button" data-tab="settings" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 font-medium">
+          <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+          <span class="text-[11px]">設定・試算</span>
+        </button>
+      </div>
+    </nav>
   </div>
 
-  <div class="banner warn hidden" id="storageWarnBanner">
-    <span id="storageWarnText">このプレビュー環境では更新時にデータが消える場合があります。Safariで永続保存するには、HTTPSで公開して「ホーム画面に追加」してご利用ください。</span>
-    <button type="button" class="banner-btn" id="btnOpenSyncFromWarn" style="background:var(--danger);">バックアップを開く</button>
+  <!-- Confirmation Modal (Replaces window.confirm) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-xl space-y-4">
+      <h3 id="modalTitle" class="text-base font-bold text-slate-900">確認</h3>
+      <p id="modalMessage" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="flex gap-2 justify-end">
+        <button id="btnModalCancel" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+          キャンセル
+        </button>
+        <button id="btnModalConfirm" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
+          実行する
+        </button>
+      </div>
+    </div>
   </div>
 
-  <!-- プロフィール設定パネル -->
-  <section class="card panel hidden" id="profilePanel">
-    <div class="card-head">
-      <h2 class="card-title">プロフィール設定</h2>
-      <span class="badge">維持カロリー計算用</span>
-    </div>
-    <div class="field">
-      <label>性別</label>
-      <div class="seg seg-2" id="sexSeg">
-        <button type="button" data-sex="male">男性</button>
-        <button type="button" data-sex="female">女性</button>
-      </div>
-    </div>
-    <div class="row-2">
-      <div class="field">
-        <label for="profAge">年齢 (歳)</label>
-        <input type="number" id="profAge" inputmode="numeric" min="10" max="120" placeholder="例: 32">
-      </div>
-      <div class="field">
-        <label for="profHeight">身長 (cm)</label>
-        <input type="number" id="profHeight" inputmode="decimal" step="0.1" min="100" max="240" placeholder="例: 170.0">
-      </div>
-    </div>
-    <div class="field">
-      <label for="profActivity">普段の活動量</label>
-      <select id="profActivity">
-        <option value="">選択してください</option>
-        <option value="1.2">ほぼ座位（1.2）デスクワーク中心</option>
-        <option value="1.375">軽い運動（1.375）週1〜3回の軽い運動</option>
-        <option value="1.55">中程度（1.55）週3〜5回の運動</option>
-        <option value="1.725">活発（1.725）ほぼ毎日の激しい運動</option>
-      </select>
-    </div>
-    <div class="notice" id="profPreview">性別・年齢・身長・活動量を入力すると基礎代謝と維持カロリーの目安を計算します。</div>
-    <div class="btn-row" style="margin-top:12px;">
-      <button type="button" class="btn btn-primary" id="btnSaveProfile">プロフィールを保存</button>
-      <button type="button" class="btn btn-secondary" id="btnClearProfile" style="flex:0 0 auto;padding:0 14px;">クリア</button>
-    </div>
-  </section>
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
 
-  <!-- データ保存・同期パネル -->
-  <section class="card panel hidden" id="syncPanel">
-    <div class="card-head">
-      <h2 class="card-title">データ保存・端末間同期</h2>
-      <span class="badge" id="syncModeBadge">端末保存</span>
-    </div>
-    <div class="sync-status">
-      <span class="dot" id="syncDot"></span>
-      <span id="syncStatusText">このブラウザに自動保存されています</span>
-    </div>
-    <div class="field">
-      <label for="syncAccount">同期アカウントID（ログイン連携用）</label>
-      <input type="text" id="syncAccount" placeholder="例: user@example.com（同じブラウザのタブ間で即時同期）">
-    </div>
-    <div class="field">
-      <label for="syncEndpoint">クラウド同期URL（任意・別端末との自動同期用）</label>
-      <input type="text" id="syncEndpoint" placeholder="https://your-sync-api.example.com/weight">
-    </div>
-    <div class="btn-row" style="margin-bottom:12px;">
-      <button type="button" class="btn btn-primary btn-sm" id="btnSaveSync">同期設定を保存</button>
-      <button type="button" class="btn btn-secondary btn-sm" id="btnSyncNow">今すぐ同期</button>
-    </div>
-    <div class="field" style="margin-bottom:8px;">
-      <label>別端末へのデータ移行（バックアップ / 復元）</label>
-      <div class="btn-row">
-        <button type="button" class="btn btn-secondary btn-sm" id="btnExportJson">JSON書き出し</button>
-        <button type="button" class="btn btn-secondary btn-sm" id="btnCopySync">同期コードコピー</button>
-        <button type="button" class="btn btn-secondary btn-sm" id="btnImportToggle">読み込み</button>
-      </div>
-    </div>
-    <div class="panel hidden" id="importArea" style="margin-top:8px;">
-      <textarea id="importText" rows="3" placeholder="コピーした同期コード(JSON)を貼り付けてください"></textarea>
-      <div class="btn-row" style="margin-top:6px;">
-        <button type="button" class="btn btn-primary btn-sm" id="btnImportApply">このデータで復元</button>
-      </div>
-    </div>
-    <p class="disclaimer">※ 単体HTMLファイルのため、通常はこの端末のブラウザ(localStorage)に保存されます。別端末とログイン同期する場合は、ご自身の同期API URLを設定するか、同期コードのコピー／読み込みをご利用ください。</p>
-  </section>
+  <script>
+    (function () {
+      const STORAGE_KEY = 'weight_calorie_app_v1';
+      const KCAL_PER_KG = 7200;
 
-  <!-- 毎日の入力 -->
-  <section class="card" id="entryCard">
-    <div class="card-head">
-      <h2 class="card-title">毎日の記録</h2>
-      <span class="badge" id="entryBadge">新規入力</span>
-    </div>
-    <form id="entryForm" novalidate>
-      <div class="field">
-        <label for="inDate">日付</label>
-        <div class="date-row">
-          <button type="button" class="day-step-btn" id="btnPrevDay" aria-label="前日">◀</button>
-          <input type="date" id="inDate" required>
-          <button type="button" class="day-step-btn" id="btnNextDay" aria-label="翌日">▶</button>
-          <button type="button" class="day-step-btn" id="btnToday" style="font-size:0.78rem;padding:0 8px;">今日</button>
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="inWeight">体重 (kg・小数第1位まで)</label>
-        <input type="number" id="inWeight" inputmode="decimal" step="0.1" min="20" max="300" placeholder="例: 65.4">
-      </div>
-
-      <div class="row-2">
-        <div class="field">
-          <label for="inMeal">食事 (kcal)</label>
-          <input type="number" id="inMeal" inputmode="numeric" step="1" min="0" max="15000" placeholder="例: 1650">
-        </div>
-        <div class="field">
-          <label for="inSnack">お菓子 (kcal)</label>
-          <input type="number" id="inSnack" inputmode="numeric" step="1" min="0" max="15000" placeholder="例: 200">
-        </div>
-      </div>
-
-      <div class="total-box">
-        <span class="total-label">食事＋お菓子の合計</span>
-        <span class="total-val"><span id="liveTotal">0</span><small>kcal</small></span>
-      </div>
-
-      <div class="btn-row">
-        <button type="submit" class="btn btn-primary" id="btnSaveEntry">記録を保存</button>
-        <button type="button" class="btn btn-danger hidden" id="btnDeleteEntry" style="display:none;">削除</button>
-      </div>
-    </form>
-  </section>
-
-  <!-- 体重推移グラフ & 予測表 -->
-  <section class="card">
-    <div class="card-head">
-      <h2 class="card-title">体重の推移と予測</h2>
-      <span class="badge" id="latestWeightBadge">-- kg</span>
-    </div>
-
-    <div class="seg" id="rangeSeg" role="tablist" aria-label="表示期間">
-      <button type="button" data-days="14" class="active">2週間</button>
-      <button type="button" data-days="90">3か月</button>
-      <button type="button" data-days="180">6か月</button>
-      <button type="button" data-days="365">1年</button>
-    </div>
-
-    <div class="legend">
-      <span class="legend-item"><span class="swatch" style="background:var(--primary);"></span>実績</span>
-      <span class="legend-item"><span class="swatch dashed-red"></span>14日傾向(最大30日)</span>
-      <span class="legend-item"><span class="swatch dashed-green"></span>カロリー予測</span>
-    </div>
-
-    <div class="chart-wrap" id="weightChartWrap"></div>
-
-    <div class="notice prompt hidden" id="profilePrompt">
-      <span>プロフィールを入力すると、カロリーからの逆算予測(緑の点線)と長期予測が表示されます。</span>
-      <button type="button" class="banner-btn" id="btnOpenProfileFromPrompt">入力する</button>
-    </div>
-
-    <div class="kpi-row" id="kpiRow">
-      <div class="kpi">
-        <div class="kpi-label">直近7日平均摂取</div>
-        <div class="kpi-val" id="kpiAvgCal">-- kcal</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">現在の維持カロリー目安</div>
-        <div class="kpi-val" id="kpiTdee">-- kcal</div>
-      </div>
-    </div>
-
-    <div class="table-wrap">
-      <table aria-label="長期予測表">
-        <thead>
-          <tr>
-            <th>予測時期</th>
-            <th>カロリー予測 (変化)</th>
-            <th>14日傾向 (参考)</th>
-          </tr>
-        </thead>
-        <tbody id="forecastBody"></tbody>
-      </table>
-    </div>
-
-    <p class="disclaimer">※ グラフの予測線・予測体重・維持カロリーは入力値と計算式に基づく目安であり、医療的な診断や結果を保証するものではありません。体調や健康管理に関する判断は医師等の専門家にご相談ください。</p>
-  </section>
-
-  <!-- 摂取カロリーグラフ -->
-  <section class="card">
-    <div class="card-head">
-      <h2 class="card-title">摂取カロリー（直近14日）</h2>
-      <span class="badge" id="calAvgBadge">7日平均 --</span>
-    </div>
-    <div class="legend">
-      <span class="legend-item"><span class="swatch box" style="background:var(--bar-meal);"></span>食事</span>
-      <span class="legend-item"><span class="swatch box" style="background:var(--bar-snack);"></span>お菓子</span>
-      <span class="legend-item" id="tdeeLegend" style="display:none;"><span class="swatch dashed-green"></span>維持目安</span>
-    </div>
-    <div class="chart-wrap" id="calChartWrap"></div>
-  </section>
-
-  <!-- 記録一覧 -->
-  <section class="card">
-    <div class="card-head">
-      <h2 class="card-title">記録一覧</h2>
-      <span class="badge" id="recordCountBadge">0件</span>
-    </div>
-    <div class="history-list" id="historyList"></div>
-  </section>
-</div>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<script>
-(() => {
-  'use strict';
-
-  const STORAGE_KEY = 'wt_app_data_v1';
-  const THEME_KEY = 'wt_app_theme_v1';
-  const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
-
-  const state = {
-    records: {}, // { 'YYYY-MM-DD': { date, weight, meal, snack, updatedAt } }
-    profile: { sex: '', age: '', height: '', activity: '' },
-    sync: { account: '', endpoint: '' },
-    isSample: false,
-    rangeDays: 14,
-    pendingDeleteDate: null,
-    entryDeleteArmed: false
-  };
-
-  // --- Date Helpers (Local timezone safe) ---
-  function toDateStr(d) {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-  }
-  function parseDate(str) {
-    const [y, m, d] = str.split('-').map(Number);
-    return new Date(y, m - 1, d);
-  }
-  function addDays(str, n) {
-    const d = parseDate(str);
-    d.setDate(d.getDate() + n);
-    return toDateStr(d);
-  }
-  function daysBetween(a, b) {
-    return Math.round((parseDate(b) - parseDate(a)) / 86400000);
-  }
-  function fmtShortDate(str) {
-    const d = parseDate(str);
-    return `${d.getMonth() + 1}/${d.getDate()}`;
-  }
-  function fmtDateWithDay(str) {
-    const d = parseDate(str);
-    return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}(${WEEKDAYS[d.getDay()]})`;
-  }
-  const todayStr = () => toDateStr(new Date());
-
-  // --- Storage & Sync (localStorage + IndexedDB fallback) ---
-  function safeGet(key) {
-    try { return localStorage.getItem(key); } catch { return null; }
-  }
-  function safeSet(key, val) {
-    try { localStorage.setItem(key, val); return true; } catch { return false; }
-  }
-  function testLocalStorage() {
-    try {
-      const k = '__wt_test__';
-      localStorage.setItem(k, '1');
-      const ok = localStorage.getItem(k) === '1';
-      localStorage.removeItem(k);
-      return ok;
-    } catch { return false; }
-  }
-  function idbOpen() {
-    return new Promise((resolve, reject) => {
-      if (!('indexedDB' in window)) return reject(new Error('no idb'));
-      const req = indexedDB.open('wt_app_db_v1', 1);
-      req.onupgradeneeded = () => req.result.createObjectStore('kv');
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-  async function idbSet(key, val) {
-    try {
-      const db = await idbOpen();
-      const tx = db.transaction('kv', 'readwrite');
-      tx.objectStore('kv').put(val, key);
-    } catch { /* ignore */ }
-  }
-  async function idbGet(key) {
-    try {
-      const db = await idbOpen();
-      return await new Promise((resolve) => {
-        const req = db.transaction('kv', 'readonly').objectStore('kv').get(key);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => resolve(null);
-      });
-    } catch { return null; }
-  }
-
-  function createSampleData() {
-    const today = todayStr();
-    const sampleRecords = {};
-    const weights = [68.4, 68.3, 68.1, 68.2, 67.9, 67.8, 67.6, 67.7, 67.5, 67.3, 67.2, 67.1, 66.9, 66.8];
-    const meals   = [1780, 1650, 1590, 1820, 1620, 1580, 1640, 1750, 1600, 1550, 1610, 1580, 1620, 1560];
-    const snacks  = [260,  180,  120,  310,  150,  100,  220,  240,  140,  110,  180,  120,  160,  130];
-    for (let i = 0; i < 14; i++) {
-      const date = addDays(today, i - 13);
-      sampleRecords[date] = {
-        date,
-        weight: weights[i],
-        meal: meals[i],
-        snack: snacks[i],
-        updatedAt: Date.now() - (13 - i) * 86400000
+      let state = {
+        profile: {
+          sex: 'male',
+          age: 40,
+          height: 170,
+          activity: 1.375
+        },
+        entries: {},
+        isDemo: false
       };
-    }
-    state.records = sampleRecords;
-    state.profile = { sex: 'male', age: 32, height: 170, activity: 1.375 };
-    state.isSample = true;
-  }
 
-  function loadData() {
-    const raw = safeGet(STORAGE_KEY);
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        state.records = parsed.records || {};
-        state.profile = Object.assign({ sex: '', age: '', height: '', activity: '' }, parsed.profile || {});
-        state.sync = Object.assign({ account: '', endpoint: '' }, parsed.sync || {});
-        state.isSample = Boolean(parsed.isSample);
-        return;
-      } catch { /* fall through */ }
-    }
-    createSampleData();
-  }
+      let currentDate = formatDate(new Date());
+      let currentTab = 'record';
+      let chartRange = '30';
+      let forecastDays = 30;
+      let weightChartInstance = null;
+      let calorieChartInstance = null;
+      let pendingModalAction = null;
+      let saveBadgeTimer = null;
+      let toastTimer = null;
 
-  function saveData(triggerCloud = true) {
-    const payload = {
-      records: state.records,
-      profile: state.profile,
-      sync: state.sync,
-      isSample: state.isSample,
-      updatedAt: Date.now()
-    };
-    const serialized = JSON.stringify(payload);
-    const lsOk = safeSet(STORAGE_KEY, serialized);
-    idbSet(STORAGE_KEY, serialized);
-    if (!lsOk) {
-      document.getElementById('storageWarnBanner').classList.remove('hidden');
-    }
-    if (triggerCloud && state.sync.endpoint && state.sync.account) {
-      pushCloudSync(payload);
-    }
-  }
-
-  async function pushCloudSync(payload) {
-    if (!state.sync.endpoint || !/^https:\/\//i.test(state.sync.endpoint)) return;
-    setSyncStatus('同期中...', true);
-    try {
-      const res = await fetch(state.sync.endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ account: state.sync.account, data: payload })
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      setSyncStatus('クラウドと同期済み (' + new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ')', false);
-    } catch {
-      setSyncStatus('端末に保存済み（クラウド接続不可）', true);
-    }
-  }
-
-  function setSyncStatus(text, isWarn) {
-    const el = document.getElementById('syncStatusText');
-    const dot = document.getElementById('syncDot');
-    const badge = document.getElementById('syncModeBadge');
-    if (el) el.textContent = text;
-    if (dot) dot.className = 'dot' + (isWarn ? ' warn' : '');
-    if (badge) badge.textContent = (state.sync.account && state.sync.endpoint) ? 'クラウド連携' : '端末保存';
-  }
-
-  // Cross-tab live sync on same device/browser
-  window.addEventListener('storage', (e) => {
-    if (e.key === STORAGE_KEY && e.newValue) {
-      loadData();
-      syncProfileInputs();
-      renderAll();
-      showToast('別タブの更新を反映しました');
-    }
-  });
-
-  // --- Theme ---
-  function initTheme() {
-    const saved = safeGet(THEME_KEY);
-    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    applyTheme(saved || (prefersDark ? 'dark' : 'light'));
-  }
-  function applyTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
-    document.getElementById('btnTheme').textContent = theme === 'dark' ? '☀️' : '🌙';
-  }
-
-  // --- Toast ---
-  let toastTimer = null;
-  function showToast(msg) {
-    const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
-  }
-
-  // --- Calculations ---
-  function getSortedRecords() {
-    return Object.values(state.records).sort((a, b) => a.date.localeCompare(b.date));
-  }
-
-  function isProfileComplete() {
-    const p = state.profile;
-    return (p.sex === 'male' || p.sex === 'female') &&
-      Number(p.age) > 0 &&
-      Number(p.height) > 0 &&
-      Number(p.activity) > 0;
-  }
-
-  function calcBMR(weightKg) {
-    const p = state.profile;
-    const base = 10 * weightKg + 6.25 * Number(p.height) - 5 * Number(p.age);
-    return p.sex === 'male' ? base + 5 : base - 161;
-  }
-
-  function calcTDEE(weightKg) {
-    return calcBMR(weightKg) * Number(state.profile.activity);
-  }
-
-  function getAvgIntake7Days(sorted) {
-    const withCal = sorted.filter(r => r.meal !== null || r.snack !== null);
-    if (!withCal.length) return null;
-    const recent = withCal.slice(-7);
-    const sum = recent.reduce((acc, r) => acc + (r.meal || 0) + (r.snack || 0), 0);
-    return sum / recent.length;
-  }
-
-  function calcLinearTrend(sorted) {
-    const withW = sorted.filter(r => r.weight !== null);
-    if (withW.length < 2) return null;
-    const latestDate = withW[withW.length - 1].date;
-    const recent = withW.filter(r => daysBetween(r.date, latestDate) <= 13);
-    if (recent.length < 2) return null;
-
-    const pts = recent.map(r => ({ x: daysBetween(latestDate, r.date), y: r.weight }));
-    const n = pts.length;
-    const meanX = pts.reduce((s, p) => s + p.x, 0) / n;
-    const meanY = pts.reduce((s, p) => s + p.y, 0) / n;
-    let num = 0, den = 0;
-    for (const p of pts) {
-      num += (p.x - meanX) * (p.y - meanY);
-      den += (p.x - meanX) * (p.x - meanX);
-    }
-    if (den === 0) return null;
-    const slope = num / den;
-    const intercept = meanY - slope * meanX;
-    return {
-      latestDate,
-      slope,
-      intercept,
-      predict(daysAhead) {
-        return Math.max(20, intercept + slope * daysAhead);
+      function formatDate(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
       }
-    };
-  }
 
-  function calcCalorieCurve(sorted, maxDays = 365) {
-    if (!isProfileComplete()) return null;
-    const withW = sorted.filter(r => r.weight !== null);
-    const avgIntake = getAvgIntake7Days(sorted);
-    if (!withW.length || avgIntake === null) return null;
-
-    const latest = withW[withW.length - 1];
-    let w = latest.weight;
-    const series = [w];
-    for (let d = 1; d <= maxDays; d++) {
-      const tdee = calcTDEE(w);
-      const delta = (avgIntake - tdee) / 7000;
-      w = Math.max(20, w + delta);
-      series.push(w);
-    }
-    return {
-      latestDate: latest.date,
-      startWeight: latest.weight,
-      avgIntake,
-      currentTdee: calcTDEE(latest.weight),
-      series
-    };
-  }
-
-  // --- Entry Form ---
-  function loadDateToForm(dateStr) {
-    document.getElementById('inDate').value = dateStr;
-    const rec = state.records[dateStr];
-    const badge = document.getElementById('entryBadge');
-    const btnSave = document.getElementById('btnSaveEntry');
-    const btnDel = document.getElementById('btnDeleteEntry');
-    state.entryDeleteArmed = false;
-
-    if (rec) {
-      document.getElementById('inWeight').value = rec.weight !== null ? rec.weight.toFixed(1) : '';
-      document.getElementById('inMeal').value = rec.meal !== null ? rec.meal : '';
-      document.getElementById('inSnack').value = rec.snack !== null ? rec.snack : '';
-      badge.textContent = '編集中';
-      badge.className = 'badge edit';
-      btnSave.textContent = '記録を更新';
-      btnDel.style.display = 'inline-block';
-      btnDel.textContent = '削除';
-    } else {
-      document.getElementById('inWeight').value = '';
-      document.getElementById('inMeal').value = '';
-      document.getElementById('inSnack').value = '';
-      badge.textContent = '新規入力';
-      badge.className = 'badge';
-      btnSave.textContent = '記録を保存';
-      btnDel.style.display = 'none';
-    }
-    updateLiveTotal();
-    renderHistory();
-  }
-
-  function updateLiveTotal() {
-    const meal = parseInt(document.getElementById('inMeal').value, 10) || 0;
-    const snack = parseInt(document.getElementById('inSnack').value, 10) || 0;
-    document.getElementById('liveTotal').textContent = (meal + snack).toLocaleString('ja-JP');
-  }
-
-  // --- SVG Weight Chart ---
-  function renderWeightChart(sorted, trend, calCurve) {
-    const wrap = document.getElementById('weightChartWrap');
-    const withW = sorted.filter(r => r.weight !== null);
-    if (!withW.length) {
-      wrap.innerHTML = '<div class="notice">体重を記録すると、推移グラフと予測線が表示されます。</div>';
-      return;
-    }
-
-    const latestDate = withW[withW.length - 1].date;
-    const startDate = addDays(latestDate, -(state.rangeDays - 1));
-    const futureDays = 30;
-    const endDate = addDays(latestDate, futureDays);
-    const totalSpan = daysBetween(startDate, endDate);
-
-    const visibleActuals = withW.filter(r => r.date >= startDate && r.date <= latestDate);
-
-    // Collect all Y values for scaling
-    const yVals = visibleActuals.map(r => r.weight);
-    const trendPts = [];
-    if (trend) {
-      for (let d = 0; d <= futureDays; d += 5) {
-        const y = trend.predict(d);
-        trendPts.push({ d, y });
-        yVals.push(y);
+      function parseDate(str) {
+        const parts = str.split('-').map(Number);
+        return new Date(parts[0], parts[1] - 1, parts[2]);
       }
-    }
-    const calPts = [];
-    if (calCurve) {
-      for (let d = 0; d <= futureDays; d += 5) {
-        const y = calCurve.series[d];
-        calPts.push({ d, y });
-        yVals.push(y);
+
+      function addDays(str, delta) {
+        const d = parseDate(str);
+        d.setDate(d.getDate() + delta);
+        return formatDate(d);
       }
-    }
 
-    let minY = Math.min(...yVals);
-    let maxY = Math.max(...yVals);
-    const padY = Math.max(0.6, (maxY - minY) * 0.18);
-    minY = Math.floor((minY - padY) * 2) / 2;
-    maxY = Math.ceil((maxY + padY) * 2) / 2;
-    if (maxY - minY < 1) { maxY = minY + 1; }
-
-    const W = 360, H = 205;
-    const mL = 40, mR = 14, mT = 14, mB = 26;
-    const pW = W - mL - mR;
-    const pH = H - mT - mB;
-
-    const xOf = (dateStr) => mL + (daysBetween(startDate, dateStr) / totalSpan) * pW;
-    const yOf = (val) => mT + ((maxY - val) / (maxY - minY)) * pH;
-
-    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="体重推移と予測のグラフ">`;
-
-    // Horizontal grid & Y labels
-    const ticks = 4;
-    for (let i = 0; i <= ticks; i++) {
-      const val = minY + ((maxY - minY) * i) / ticks;
-      const y = yOf(val).toFixed(1);
-      svg += `<line x1="${mL}" y1="${y}" x2="${W - mR}" y2="${y}" stroke="var(--grid)" stroke-width="1"/>`;
-      svg += `<text x="${mL - 6}" y="${Number(y) + 3.5}" text-anchor="end" font-size="10" fill="var(--text-muted)">${val.toFixed(1)}</text>`;
-    }
-
-    // Forecast zone shading & divider at latestDate
-    const xNow = xOf(latestDate).toFixed(1);
-    svg += `<rect x="${xNow}" y="${mT}" width="${(W - mR - Number(xNow)).toFixed(1)}" height="${pH}" fill="var(--surface-2)" opacity="0.55"/>`;
-    svg += `<line x1="${xNow}" y1="${mT}" x2="${xNow}" y2="${mT + pH}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3"/>`;
-
-    // Red dashed line (14-day linear trend, max 30 days)
-    if (trendPts.length >= 2) {
-      const dPath = trendPts.map((pt, i) => {
-        const x = xOf(addDays(latestDate, pt.d)).toFixed(1);
-        const y = yOf(pt.y).toFixed(1);
-        return (i === 0 ? 'M' : 'L') + `${x},${y}`;
-      }).join(' ');
-      svg += `<path d="${dPath}" fill="none" stroke="var(--danger)" stroke-width="2" stroke-dasharray="5,4"/>`;
-    }
-
-    // Green dashed curve (calorie-based prediction, 30 days)
-    if (calPts.length >= 2) {
-      const dPath = calPts.map((pt, i) => {
-        const x = xOf(addDays(latestDate, pt.d)).toFixed(1);
-        const y = yOf(pt.y).toFixed(1);
-        return (i === 0 ? 'M' : 'L') + `${x},${y}`;
-      }).join(' ');
-      svg += `<path d="${dPath}" fill="none" stroke="var(--green)" stroke-width="2.2" stroke-dasharray="5,3"/>`;
-    }
-
-    // Actual solid line
-    if (visibleActuals.length >= 2) {
-      const dPath = visibleActuals.map((r, i) => {
-        const x = xOf(r.date).toFixed(1);
-        const y = yOf(r.weight).toFixed(1);
-        return (i === 0 ? 'M' : 'L') + `${x},${y}`;
-      }).join(' ');
-      svg += `<path d="${dPath}" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-    }
-
-    // Actual dots (only show dots if not overly dense)
-    const showDots = visibleActuals.length <= 35;
-    if (showDots) {
-      for (const r of visibleActuals) {
-        const x = xOf(r.date).toFixed(1);
-        const y = yOf(r.weight).toFixed(1);
-        svg += `<circle cx="${x}" cy="${y}" r="3" fill="var(--surface)" stroke="var(--primary)" stroke-width="2"/>`;
+      function shortDateLabel(str) {
+        const parts = str.split('-');
+        return Number(parts[1]) + '/' + Number(parts[2]);
       }
-    } else if (visibleActuals.length) {
-      const last = visibleActuals[visibleActuals.length - 1];
-      svg += `<circle cx="${xOf(last.date).toFixed(1)}" cy="${yOf(last.weight).toFixed(1)}" r="3.5" fill="var(--primary)"/>`;
-    }
 
-    // X-axis labels
-    const midDate = addDays(startDate, Math.floor(state.rangeDays / 2));
-    const xLabels = [
-      { d: startDate, anchor: 'start' },
-      { d: midDate, anchor: 'middle' },
-      { d: latestDate, anchor: 'middle' },
-      { d: endDate, anchor: 'end' }
-    ];
-    for (const lb of xLabels) {
-      const x = xOf(lb.d).toFixed(1);
-      svg += `<text x="${x}" y="${H - 6}" text-anchor="${lb.anchor}" font-size="10" fill="var(--text-muted)">${fmtShortDate(lb.d)}</text>`;
-    }
-
-    svg += '</svg>';
-    wrap.innerHTML = svg;
-  }
-
-  // --- SVG Calorie Stacked Bar Chart (Last 14 Days) ---
-  function renderCalorieChart(sorted, calCurve) {
-    const wrap = document.getElementById('calChartWrap');
-    const latestDate = sorted.length ? sorted[sorted.length - 1].date : todayStr();
-    const days = [];
-    for (let i = 13; i >= 0; i--) {
-      const d = addDays(latestDate, -i);
-      const r = state.records[d];
-      days.push({
-        date: d,
-        meal: r && r.meal ? r.meal : 0,
-        snack: r && r.snack ? r.snack : 0
-      });
-    }
-
-    const tdee = calCurve ? calCurve.currentTdee : null;
-    document.getElementById('tdeeLegend').style.display = tdee ? 'inline-flex' : 'none';
-
-    const maxBar = Math.max(
-      1000,
-      ...days.map(d => d.meal + d.snack),
-      tdee ? tdee * 1.05 : 0
-    );
-    const maxY = Math.ceil(maxBar / 500) * 500;
-
-    const W = 360, H = 178;
-    const mL = 40, mR = 10, mT = 14, mB = 24;
-    const pW = W - mL - mR;
-    const pH = H - mT - mB;
-    const yOf = (val) => mT + ((maxY - val) / maxY) * pH;
-
-    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="直近14日の摂取カロリーグラフ">`;
-
-    // Gridlines
-    const steps = 4;
-    for (let i = 0; i <= steps; i++) {
-      const val = (maxY * i) / steps;
-      const y = yOf(val).toFixed(1);
-      svg += `<line x1="${mL}" y1="${y}" x2="${W - mR}" y2="${y}" stroke="var(--grid)" stroke-width="1"/>`;
-      svg += `<text x="${mL - 5}" y="${Number(y) + 3.5}" text-anchor="end" font-size="9.5" fill="var(--text-muted)">${Math.round(val)}</text>`;
-    }
-
-    // Stacked bars
-    const slotW = pW / 14;
-    const barW = Math.max(8, slotW - 6);
-    days.forEach((d, i) => {
-      const x = (mL + i * slotW + (slotW - barW) / 2).toFixed(1);
-      const mealH = (d.meal / maxY) * pH;
-      const snackH = (d.snack / maxY) * pH;
-      const yMeal = (mT + pH - mealH).toFixed(1);
-      const ySnack = (mT + pH - mealH - snackH).toFixed(1);
-
-      if (d.meal > 0) {
-        svg += `<rect x="${x}" y="${yMeal}" width="${barW.toFixed(1)}" height="${mealH.toFixed(1)}" rx="2" fill="var(--bar-meal)"/>`;
+      function calcBmr(weight, profile) {
+        if (!weight || weight <= 0) return 0;
+        const s = profile.sex === 'female' ? -161 : 5;
+        return 10 * weight + 6.25 * profile.height - 5 * profile.age + s;
       }
-      if (d.snack > 0) {
-        svg += `<rect x="${x}" y="${ySnack}" width="${barW.toFixed(1)}" height="${snackH.toFixed(1)}" rx="2" fill="var(--bar-snack)"/>`;
+
+      function calcTdee(weight, profile) {
+        return calcBmr(weight, profile) * profile.activity;
       }
-      if (i % 3 === 0 || i === 13) {
-        const cx = (mL + i * slotW + slotW / 2).toFixed(1);
-        svg += `<text x="${cx}" y="${H - 6}" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">${fmtShortDate(d.date)}</text>`;
-      }
-    });
 
-    // TDEE reference line
-    if (tdee) {
-      const yT = yOf(tdee).toFixed(1);
-      svg += `<line x1="${mL}" y1="${yT}" x2="${W - mR}" y2="${yT}" stroke="var(--green)" stroke-width="1.6" stroke-dasharray="4,3"/>`;
-    }
-
-    svg += '</svg>';
-    wrap.innerHTML = svg;
-  }
-
-  // --- Forecast Table & KPIs ---
-  function renderForecast(sorted, trend, calCurve) {
-    const withW = sorted.filter(r => r.weight !== null);
-    const latestW = withW.length ? withW[withW.length - 1].weight : null;
-    const avgCal = getAvgIntake7Days(sorted);
-
-    document.getElementById('latestWeightBadge').textContent = latestW !== null ? `${latestW.toFixed(1)} kg` : '-- kg';
-    document.getElementById('kpiAvgCal').textContent = avgCal !== null ? `${Math.round(avgCal).toLocaleString('ja-JP')} kcal` : '-- kcal';
-    document.getElementById('calAvgBadge').textContent = avgCal !== null ? `7日平均 ${Math.round(avgCal).toLocaleString('ja-JP')} kcal` : '7日平均 --';
-    document.getElementById('kpiTdee').textContent = calCurve ? `${Math.round(calCurve.currentTdee).toLocaleString('ja-JP')} kcal` : 'プロフィール未入力';
-
-    const promptEl = document.getElementById('profilePrompt');
-    promptEl.classList.toggle('hidden', isProfileComplete());
-
-    const horizons = [
-      { label: '3か月後', days: 90 },
-      { label: '6か月後', days: 180 },
-      { label: '9か月後', days: 270 },
-      { label: '1年後', days: 365 }
-    ];
-
-    const fmtCell = (pred) => {
-      if (pred === null || latestW === null) return '<span style="color:var(--text-muted)">--</span>';
-      const diff = pred - latestW;
-      const sign = diff > 0.05 ? '+' : '';
-      const cls = diff < -0.05 ? 'down' : (diff > 0.05 ? 'up' : 'flat');
-      return `<strong>${pred.toFixed(1)} kg</strong><span class="delta ${cls}">${sign}${diff.toFixed(1)} kg</span>`;
-    };
-
-    const tbody = document.getElementById('forecastBody');
-    tbody.innerHTML = horizons.map(h => {
-      const calPred = calCurve ? calCurve.series[h.days] : null;
-      const trendPred = trend ? trend.predict(h.days) : null;
-      return `<tr>
-        <td>${h.label}</td>
-        <td>${fmtCell(calPred)}</td>
-        <td>${fmtCell(trendPred)}</td>
-      </tr>`;
-    }).join('');
-  }
-
-  // --- History List ---
-  function renderHistory() {
-    const list = document.getElementById('historyList');
-    const items = getSortedRecords().reverse();
-    document.getElementById('recordCountBadge').textContent = `${items.length}件`;
-    const activeDate = document.getElementById('inDate').value;
-
-    if (!items.length) {
-      list.innerHTML = '<div class="notice">まだ記録がありません。上のフォームから今日の記録を保存してください。</div>';
-      return;
-    }
-
-    list.innerHTML = items.map(r => {
-      const total = (r.meal || 0) + (r.snack || 0);
-      const isSelected = r.date === activeDate ? ' selected' : '';
-      const isConfirm = state.pendingDeleteDate === r.date;
-      return `<div class="history-item${isSelected}" data-date="${r.date}">
-        <div class="h-left">
-          <div class="h-date">${fmtDateWithDay(r.date)}</div>
-          <div class="h-cal">計 ${total.toLocaleString('ja-JP')} kcal（食 ${(r.meal || 0).toLocaleString('ja-JP')} / 菓 ${(r.snack || 0).toLocaleString('ja-JP')}）</div>
-        </div>
-        <div class="h-right">
-          <div class="h-weight">${r.weight !== null ? r.weight.toFixed(1) + ' kg' : '--'}</div>
-          <button type="button" class="h-del${isConfirm ? ' confirm' : ''}" data-del="${r.date}">${isConfirm ? '確定' : '削除'}</button>
-        </div>
-      </div>`;
-    }).join('');
-  }
-
-  // --- Profile Preview ---
-  function syncProfileInputs() {
-    document.getElementById('profAge').value = state.profile.age || '';
-    document.getElementById('profHeight').value = state.profile.height || '';
-    document.getElementById('profActivity').value = state.profile.activity || '';
-    document.querySelectorAll('#sexSeg button').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.sex === state.profile.sex);
-    });
-    document.getElementById('syncAccount').value = state.sync.account || '';
-    document.getElementById('syncEndpoint').value = state.sync.endpoint || '';
-    updateProfilePreview();
-  }
-
-  function updateProfilePreview() {
-    const el = document.getElementById('profPreview');
-    const sorted = getSortedRecords().filter(r => r.weight !== null);
-    const refW = sorted.length ? sorted[sorted.length - 1].weight : 65;
-    if (!isProfileComplete()) {
-      el.textContent = '性別・年齢・身長・活動量をすべて入力すると、基礎代謝と維持カロリーの目安を計算します。';
-      return;
-    }
-    const bmr = Math.round(calcBMR(refW));
-    const tdee = Math.round(calcTDEE(refW));
-    el.textContent = `体重 ${refW.toFixed(1)}kg 時点の目安：基礎代謝 ${bmr.toLocaleString('ja-JP')} kcal ／ 維持カロリー ${tdee.toLocaleString('ja-JP')} kcal`;
-  }
-
-  // --- Main Render ---
-  function renderAll() {
-    document.getElementById('sampleBanner').classList.toggle('hidden', !state.isSample);
-    const sorted = getSortedRecords();
-    const trend = calcLinearTrend(sorted);
-    const calCurve = calcCalorieCurve(sorted, 365);
-    renderWeightChart(sorted, trend, calCurve);
-    renderForecast(sorted, trend, calCurve);
-    renderCalorieChart(sorted, calCurve);
-    renderHistory();
-    updateProfilePreview();
-    setSyncStatus(
-      state.sync.account && state.sync.endpoint
-        ? `同期設定済み (${state.sync.account})`
-        : 'このブラウザに自動保存されています',
-      false
-    );
-  }
-
-  // --- Event Listeners ---
-  document.getElementById('btnTheme').addEventListener('click', () => {
-    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    applyTheme(next);
-    safeSet(THEME_KEY, next);
-  });
-
-  function togglePanel(panelId, btnId) {
-    const panel = document.getElementById(panelId);
-    const btn = document.getElementById(btnId);
-    const willOpen = panel.classList.contains('hidden');
-    ['profilePanel', 'syncPanel'].forEach(id => document.getElementById(id).classList.add('hidden'));
-    ['btnProfileToggle', 'btnSyncToggle'].forEach(id => {
-      const b = document.getElementById(id);
-      b.classList.remove('active');
-      b.setAttribute('aria-expanded', 'false');
-    });
-    if (willOpen) {
-      panel.classList.remove('hidden');
-      btn.classList.add('active');
-      btn.setAttribute('aria-expanded', 'true');
-    }
-  }
-
-  document.getElementById('btnProfileToggle').addEventListener('click', () => togglePanel('profilePanel', 'btnProfileToggle'));
-  document.getElementById('btnSyncToggle').addEventListener('click', () => togglePanel('syncPanel', 'btnSyncToggle'));
-  document.getElementById('btnOpenProfileFromPrompt').addEventListener('click', () => {
-    const panel = document.getElementById('profilePanel');
-    if (panel.classList.contains('hidden')) togglePanel('profilePanel', 'btnProfileToggle');
-    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-
-  document.getElementById('btnClearSample').addEventListener('click', () => {
-    state.records = {};
-    state.isSample = false;
-    saveData();
-    loadDateToForm(todayStr());
-    renderAll();
-    showToast('サンプルデータを消去しました');
-  });
-
-  // Entry form controls
-  document.getElementById('inDate').addEventListener('change', (e) => {
-    if (e.target.value) loadDateToForm(e.target.value);
-  });
-  document.getElementById('btnPrevDay').addEventListener('click', () => {
-    const cur = document.getElementById('inDate').value || todayStr();
-    loadDateToForm(addDays(cur, -1));
-  });
-  document.getElementById('btnNextDay').addEventListener('click', () => {
-    const cur = document.getElementById('inDate').value || todayStr();
-    loadDateToForm(addDays(cur, 1));
-  });
-  document.getElementById('btnToday').addEventListener('click', () => loadDateToForm(todayStr()));
-
-  document.getElementById('inMeal').addEventListener('input', updateLiveTotal);
-  document.getElementById('inSnack').addEventListener('input', updateLiveTotal);
-
-  document.getElementById('entryForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const date = document.getElementById('inDate').value;
-    const rawW = document.getElementById('inWeight').value.trim();
-    const rawM = document.getElementById('inMeal').value.trim();
-    const rawS = document.getElementById('inSnack').value.trim();
-
-    if (!date) { showToast('日付を選択してください'); return; }
-    if (rawW === '' && rawM === '' && rawS === '') {
-      showToast('体重またはカロリーを入力してください');
-      return;
-    }
-
-    const weight = rawW !== '' ? Math.round(parseFloat(rawW) * 10) / 10 : null;
-    const meal = rawM !== '' ? Math.max(0, Math.round(parseFloat(rawM))) : 0;
-    const snack = rawS !== '' ? Math.max(0, Math.round(parseFloat(rawS))) : 0;
-
-    if (weight !== null && (isNaN(weight) || weight < 20 || weight > 300)) {
-      showToast('体重は 20.0〜300.0 kg の範囲で入力してください');
-      return;
-    }
-
-    state.isSample = false;
-    state.records[date] = { date, weight, meal, snack, updatedAt: Date.now() };
-    saveData();
-    loadDateToForm(date);
-    renderAll();
-    showToast(`${fmtShortDate(date)} の記録を保存しました`);
-  });
-
-  document.getElementById('btnDeleteEntry').addEventListener('click', () => {
-    const date = document.getElementById('inDate').value;
-    const btn = document.getElementById('btnDeleteEntry');
-    if (!state.entryDeleteArmed) {
-      state.entryDeleteArmed = true;
-      btn.textContent = '本当に削除';
-      return;
-    }
-    delete state.records[date];
-    state.entryDeleteArmed = false;
-    saveData();
-    loadDateToForm(date);
-    renderAll();
-    showToast(`${fmtShortDate(date)} の記録を削除しました`);
-  });
-
-  // Range switcher
-  document.getElementById('rangeSeg').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-days]');
-    if (!btn) return;
-    state.rangeDays = Number(btn.dataset.days);
-    document.querySelectorAll('#rangeSeg button').forEach(b => b.classList.toggle('active', b === btn));
-    renderAll();
-  });
-
-  // History list tap to edit / delete
-  document.getElementById('historyList').addEventListener('click', (e) => {
-    const delBtn = e.target.closest('button[data-del]');
-    if (delBtn) {
-      e.stopPropagation();
-      const date = delBtn.dataset.del;
-      if (state.pendingDeleteDate !== date) {
-        state.pendingDeleteDate = date;
-        renderHistory();
-        return;
-      }
-      delete state.records[date];
-      state.pendingDeleteDate = null;
-      saveData();
-      if (document.getElementById('inDate').value === date) loadDateToForm(date);
-      renderAll();
-      showToast(`${fmtShortDate(date)} の記録を削除しました`);
-      return;
-    }
-    const row = e.target.closest('.history-item[data-date]');
-    if (row) {
-      state.pendingDeleteDate = null;
-      loadDateToForm(row.dataset.date);
-      document.getElementById('entryCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      showToast(`${fmtShortDate(row.dataset.date)} を入力欄に読み込みました`);
-    }
-  });
-
-  // Profile panel controls
-  document.getElementById('sexSeg').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-sex]');
-    if (!btn) return;
-    state.profile.sex = btn.dataset.sex;
-    document.querySelectorAll('#sexSeg button').forEach(b => b.classList.toggle('active', b === btn));
-    updateProfilePreview();
-  });
-
-  ['profAge', 'profHeight', 'profActivity'].forEach(id => {
-    document.getElementById(id).addEventListener('input', () => {
-      state.profile.age = document.getElementById('profAge').value ? Number(document.getElementById('profAge').value) : '';
-      state.profile.height = document.getElementById('profHeight').value ? Number(document.getElementById('profHeight').value) : '';
-      state.profile.activity = document.getElementById('profActivity').value ? Number(document.getElementById('profActivity').value) : '';
-      updateProfilePreview();
-    });
-  });
-
-  document.getElementById('btnSaveProfile').addEventListener('click', () => {
-    state.profile.age = document.getElementById('profAge').value ? Number(document.getElementById('profAge').value) : '';
-    state.profile.height = document.getElementById('profHeight').value ? Number(document.getElementById('profHeight').value) : '';
-    state.profile.activity = document.getElementById('profActivity').value ? Number(document.getElementById('profActivity').value) : '';
-    saveData();
-    renderAll();
-    togglePanel('profilePanel', 'btnProfileToggle');
-    showToast('プロフィールを保存しました');
-  });
-
-  document.getElementById('btnClearProfile').addEventListener('click', () => {
-    state.profile = { sex: '', age: '', height: '', activity: '' };
-    syncProfileInputs();
-    saveData();
-    renderAll();
-    showToast('プロフィールをクリアしました');
-  });
-
-  // Sync panel controls
-  document.getElementById('btnSaveSync').addEventListener('click', () => {
-    state.sync.account = document.getElementById('syncAccount').value.trim();
-    state.sync.endpoint = document.getElementById('syncEndpoint').value.trim();
-    saveData();
-    renderAll();
-    showToast('同期設定を保存しました');
-  });
-
-  document.getElementById('btnSyncNow').addEventListener('click', () => {
-    if (!state.sync.endpoint || !state.sync.account) {
-      showToast('アカウントIDとクラウド同期URLを入力してください');
-      return;
-    }
-    saveData(true);
-  });
-
-  document.getElementById('btnExportJson').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify({ records: state.records, profile: state.profile }, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `weight-tracker-${todayStr()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('JSONファイルを書き出しました');
-  });
-
-  document.getElementById('btnCopySync').addEventListener('click', async () => {
-    const text = JSON.stringify({ records: state.records, profile: state.profile });
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast('同期コードをコピーしました');
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-      showToast('同期コードをコピーしました');
-    }
-  });
-
-  document.getElementById('btnImportToggle').addEventListener('click', () => {
-    document.getElementById('importArea').classList.toggle('hidden');
-  });
-
-  document.getElementById('btnImportApply').addEventListener('click', () => {
-    const raw = document.getElementById('importText').value.trim();
-    if (!raw) { showToast('同期コードを貼り付けてください'); return; }
-    try {
-      const data = JSON.parse(raw);
-      if (data.records && typeof data.records === 'object') {
-        state.records = data.records;
-        if (data.profile) state.profile = Object.assign({ sex: '', age: '', height: '', activity: '' }, data.profile);
-        state.isSample = false;
-        saveData();
-        syncProfileInputs();
-        loadDateToForm(todayStr());
-        renderAll();
-        document.getElementById('importText').value = '';
-        document.getElementById('importArea').classList.add('hidden');
-        showToast('データを復元しました');
-      } else {
-        showToast('データ形式が正しくありません');
-      }
-    } catch {
-      showToast('JSONの読み込みに失敗しました');
-    }
-  });
-
-  document.getElementById('btnOpenSyncFromWarn').addEventListener('click', () => {
-    const panel = document.getElementById('syncPanel');
-    if (panel.classList.contains('hidden')) togglePanel('syncPanel', 'btnSyncToggle');
-    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-
-  function checkStorageEnvironment() {
-    const lsOk = testLocalStorage();
-    const isFile = location.protocol === 'file:' || location.protocol === 'content:';
-    if (!lsOk || isFile) {
-      const text = document.getElementById('storageWarnText');
-      if (!lsOk) {
-        text.textContent = 'この閲覧モードではブラウザ保存が無効のため、更新すると初期状態に戻ります。Safariで通常URL（HTTPS）から開くか、「バックアップを開く」から保存してください。';
-      } else {
-        text.textContent = 'ローカルファイル直接表示（プレビュー）のため、Safariでは更新時にデータがリセットされる場合があります。HTTPSで公開して「ホーム画面に追加」すると安定して保存されます。';
-      }
-      document.getElementById('storageWarnBanner').classList.remove('hidden');
-    }
-  }
-
-  // --- Init ---
-  initTheme();
-  loadData();
-  syncProfileInputs();
-  loadDateToForm(todayStr());
-  renderAll();
-  checkStorageEnvironment();
-
-  // Restore from IndexedDB if localStorage was empty (sample mode)
-  if (state.isSample) {
-    idbGet(STORAGE_KEY).then((raw) => {
-      if (!raw) return;
-      try {
-        const parsed = JSON.parse(raw);
-        if (parsed && parsed.records && !parsed.isSample) {
-          state.records = parsed.records;
-          state.profile = Object.assign({ sex: '', age: '', height: '', activity: '' }, parsed.profile || {});
-          state.sync = Object.assign({ account: '', endpoint: '' }, parsed.sync || {});
-          state.isSample = false;
-          syncProfileInputs();
-          loadDateToForm(todayStr());
-          renderAll();
+      function getEntry(dateStr) {
+        if (!state.entries[dateStr]) {
+          return { weight: null, foods: [], memo: '' };
         }
-      } catch { /* ignore */ }
-    });
-  }
-})();
-</script>
+        return state.entries[dateStr];
+      }
+
+      function getDailyCalories(entry) {
+        if (!entry || !Array.isArray(entry.foods)) return 0;
+        return entry.foods.reduce(function (sum, item) {
+          return sum + (Number(item.kcal) || 0);
+        }, 0);
+      }
+
+      function getSortedDates() {
+        return Object.keys(state.entries).sort();
+      }
+
+      function getLatestWeight() {
+        const dates = getSortedDates();
+        for (let i = dates.length - 1; i >= 0; i--) {
+          const w = state.entries[dates[i]].weight;
+          if (typeof w === 'number' && !isNaN(w)) return w;
+        }
+        return 70;
+      }
+
+      function saveState(showBadge) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Storage unavailable in restricted iframe; keep in-memory state
+        }
+        if (showBadge) {
+          const badge = document.getElementById('saveBadge');
+          badge.classList.remove('opacity-0');
+          badge.classList.add('opacity-100');
+          clearTimeout(saveBadgeTimer);
+          saveBadgeTimer = setTimeout(function () {
+            badge.classList.remove('opacity-100');
+            badge.classList.add('opacity-0');
+          }, 1400);
+        }
+      }
+
+      function buildDemoData() {
+        const today = new Date();
+        const entries = {};
+        const sampleWeights = [
+          76.4, 76.2, 76.5, 76.0, 75.8, 75.9, 75.6,
+          75.5, 75.7, 75.3, 75.2, 75.0, 75.1, 74.8
+        ];
+        const sampleMeals = [
+          [{ name: 'トースト・目玉焼き', kcal: 420 }, { name: '鶏むね定食', kcal: 720 }, { name: 'プロテインバー', kcal: 190 }, { name: '焼き鮭とご飯・味噌汁', kcal: 640 }],
+          [{ name: 'バナナとヨーグルト', kcal: 280 }, { name: 'そば・いなり寿司', kcal: 680 }, { name: 'アーモンドチョコ', kcal: 260 }, { name: '豚しゃぶサラダ・ご飯', kcal: 690 }],
+          [{ name: 'おにぎり2個', kcal: 380 }, { name: 'ラーメン（並）', kcal: 880 }, { name: 'カフェラテ', kcal: 160 }, { name: '鶏の照り焼き定食', kcal: 760 }],
+          [{ name: 'オートミール雑炊', kcal: 310 }, { name: '幕の内弁当', kcal: 710 }, { name: 'ポテトチップス小袋', kcal: 210 }, { name: '豆腐ハンバーグとご飯', kcal: 620 }],
+          [{ name: '納豆ご飯・味噌汁', kcal: 410 }, { name: 'パスタ（ペペロンチーノ）', kcal: 690 }, { name: 'プリン', kcal: 180 }, { name: 'サバの塩焼き定食', kcal: 650 }]
+        ];
+        const sampleMemos = {
+          2: '昼にラーメンを食べた。夜は軽めにした。',
+          6: '30分ウォーキング。調子が良い。',
+          8: '職場の懇親会で少し食べすぎた。',
+          13: '間食を控えられた日。睡眠もしっかり取れた。'
+        };
+
+        for (let i = 0; i < sampleWeights.length; i++) {
+          const d = new Date(today);
+          d.setDate(today.getDate() - (sampleWeights.length - 1 - i));
+          const key = formatDate(d);
+          const mealSet = sampleMeals[i % sampleMeals.length].map(function (m, idx) {
+            return { id: key + '_' + idx, name: m.name, kcal: m.kcal };
+          });
+          entries[key] = {
+            weight: sampleWeights[i],
+            foods: mealSet,
+            memo: sampleMemos[i] || ''
+          };
+        }
+        return {
+          profile: { sex: 'male', age: 40, height: 170, activity: 1.375 },
+          entries: entries,
+          isDemo: true
+        };
+      }
+
+      function loadState() {
+        let loaded = null;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) loaded = JSON.parse(raw);
+        } catch (e) {
+          loaded = null;
+        }
+        if (loaded && loaded.profile && loaded.entries) {
+          state = loaded;
+        } else {
+          state = buildDemoData();
+          saveState(false);
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
+        }, 2200);
+      }
+
+      function openConfirmModal(title, message, onConfirm) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalMessage').textContent = message;
+        pendingModalAction = onConfirm;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+
+      function closeConfirmModal() {
+        pendingModalAction = null;
+        document.getElementById('confirmModal').classList.add('hidden');
+      }
+
+      function ensureEntry(dateStr) {
+        if (!state.entries[dateStr]) {
+          state.entries[dateStr] = { weight: null, foods: [], memo: '' };
+        }
+        if (state.isDemo) {
+          state.isDemo = false;
+          updateDemoBanner();
+        }
+        return state.entries[dateStr];
+      }
+
+      function updateDemoBanner() {
+        const banner = document.getElementById('demoBanner');
+        if (state.isDemo) {
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      function getPreviousWeightBefore(dateStr) {
+        const dates = getSortedDates();
+        for (let i = dates.length - 1; i >= 0; i--) {
+          if (dates[i] < dateStr) {
+            const w = state.entries[dates[i]].weight;
+            if (typeof w === 'number' && !isNaN(w)) return w;
+          }
+        }
+        return null;
+      }
+
+      function getRecentFoods() {
+        const counts = {};
+        const dates = getSortedDates().slice(-21);
+        dates.forEach(function (d) {
+          const entry = state.entries[d];
+          if (!entry || !Array.isArray(entry.foods)) return;
+          entry.foods.forEach(function (f) {
+            if (!f.name || !f.kcal) return;
+            const key = f.name + '|' + f.kcal;
+            counts[key] = (counts[key] || 0) + 1;
+          });
+        });
+        return Object.keys(counts)
+          .sort(function (a, b) { return counts[b] - counts[a]; })
+          .slice(0, 6)
+          .map(function (key) {
+            const parts = key.split('|');
+            return { name: parts[0], kcal: Number(parts[1]) };
+          });
+      }
+
+      function renderRecordTab() {
+        document.getElementById('datePicker').value = currentDate;
+        const entry = getEntry(currentDate);
+
+        // Weight input
+        const wInput = document.getElementById('weightInput');
+        wInput.value = typeof entry.weight === 'number' && !isNaN(entry.weight) ? entry.weight.toFixed(1) : '';
+
+        const prevW = getPreviousWeightBefore(currentDate);
+        const diffEl = document.getElementById('weightDiffText');
+        if (typeof entry.weight === 'number' && prevW !== null) {
+          const diff = entry.weight - prevW;
+          const sign = diff > 0 ? '+' : '';
+          diffEl.textContent = '前回比 ' + sign + diff.toFixed(1) + ' kg';
+          diffEl.className = 'text-xs font-semibold ' + (diff < 0 ? 'text-emerald-600' : diff > 0 ? 'text-rose-500' : 'text-slate-500');
+        } else {
+          diffEl.textContent = '前回比 --';
+          diffEl.className = 'text-xs font-medium text-slate-400';
+        }
+
+        // Calories total & TDEE
+        const totalKcal = getDailyCalories(entry);
+        document.getElementById('dailyCalTotal').textContent = totalKcal.toLocaleString();
+
+        const refWeight = typeof entry.weight === 'number' ? entry.weight : getLatestWeight();
+        const tdee = Math.round(calcTdee(refWeight, state.profile));
+        document.getElementById('recordTdeeText').textContent = tdee.toLocaleString() + ' kcal';
+
+        const balEl = document.getElementById('recordCalBalance');
+        if (totalKcal > 0 && tdee > 0) {
+          const diffCal = totalKcal - tdee;
+          const sign = diffCal > 0 ? '+' : '';
+          balEl.textContent = '目安比 ' + sign + diffCal.toLocaleString() + ' kcal';
+          balEl.className = 'font-semibold ' + (diffCal <= 0 ? 'text-emerald-600' : 'text-rose-500');
+        } else {
+          balEl.textContent = '未入力';
+          balEl.className = 'font-medium text-slate-400';
+        }
+
+        // Recent foods chips
+        const recent = getRecentFoods();
+        const recentWrap = document.getElementById('recentFoodsWrap');
+        const recentList = document.getElementById('recentFoodsList');
+        recentList.innerHTML = '';
+        if (recent.length > 0) {
+          recentWrap.classList.remove('hidden');
+          recent.forEach(function (item) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'text-[11px] bg-slate-100 hover:bg-amber-100 hover:text-amber-900 text-slate-700 px-2.5 py-1 rounded-full transition';
+            btn.textContent = item.name + ' (' + item.kcal + ')';
+            btn.addEventListener('click', function () {
+              addFoodItem(item.name, item.kcal);
+            });
+            recentList.appendChild(btn);
+          });
+        } else {
+          recentWrap.classList.add('hidden');
+        }
+
+        // Food list
+        const listEl = document.getElementById('foodList');
+        const emptyEl = document.getElementById('foodEmptyState');
+        listEl.innerHTML = '';
+        if (entry.foods && entry.foods.length > 0) {
+          emptyEl.classList.add('hidden');
+          entry.foods.forEach(function (item) {
+            const li = document.createElement('li');
+            li.className = 'py-2.5 flex items-center justify-between gap-2';
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'text-sm text-slate-800 truncate';
+            nameSpan.textContent = item.name;
+
+            const rightDiv = document.createElement('div');
+            rightDiv.className = 'flex items-center gap-2 shrink-0';
+
+            const calSpan = document.createElement('span');
+            calSpan.className = 'text-sm font-semibold text-slate-700';
+            calSpan.textContent = Number(item.kcal).toLocaleString() + ' kcal';
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.setAttribute('aria-label', '削除');
+            delBtn.className = 'w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-400 hover:text-rose-600 flex items-center justify-center transition';
+            delBtn.innerHTML = '<i data-lucide="x" class="w-3.5 h-3.5"></i>';
+            delBtn.addEventListener('click', function () {
+              deleteFoodItem(item.id);
+            });
+
+            rightDiv.appendChild(calSpan);
+            rightDiv.appendChild(delBtn);
+            li.appendChild(nameSpan);
+            li.appendChild(rightDiv);
+            listEl.appendChild(li);
+          });
+        } else {
+          emptyEl.classList.remove('hidden');
+        }
+
+        // Memo
+        document.getElementById('memoInput').value = entry.memo || '';
+
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }
+
+      function addFoodItem(name, kcal) {
+        const cleanName = String(name || '').trim();
+        const numKcal = Math.round(Number(kcal));
+        if (!cleanName || isNaN(numKcal) || numKcal < 0) {
+          showToast('食品名とカロリーを入力してください');
+          return;
+        }
+        const entry = ensureEntry(currentDate);
+        entry.foods.push({
+          id: Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+          name: cleanName,
+          kcal: numKcal
+        });
+        saveState(true);
+        renderRecordTab();
+      }
+
+      function deleteFoodItem(id) {
+        const entry = ensureEntry(currentDate);
+        entry.foods = entry.foods.filter(function (f) { return f.id !== id; });
+        saveState(true);
+        renderRecordTab();
+      }
+
+      function linearRegression(points) {
+        // points: [{x, y}]
+        const n = points.length;
+        if (n < 2) return null;
+        let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+        for (let i = 0; i < n; i++) {
+          sumX += points[i].x;
+          sumY += points[i].y;
+          sumXY += points[i].x * points[i].y;
+          sumXX += points[i].x * points[i].x;
+        }
+        const denom = n * sumXX - sumX * sumX;
+        if (denom === 0) return null;
+        const slope = (n * sumXY - sumX * sumY) / denom;
+        const intercept = (sumY - slope * sumX) / n;
+        return { slope: slope, intercept: intercept };
+      }
+
+      function renderChartsTab() {
+        // Update toggle buttons styling
+        document.querySelectorAll('.range-btn').forEach(function (btn) {
+          const active = btn.getAttribute('data-range') === chartRange;
+          btn.className = 'range-btn py-1.5 text-xs font-semibold rounded-lg transition ' +
+            (active ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200');
+        });
+        document.querySelectorAll('.forecast-btn').forEach(function (btn) {
+          const active = Number(btn.getAttribute('data-forecast')) === forecastDays;
+          btn.className = 'forecast-btn py-1.5 text-xs font-semibold rounded-lg transition ' +
+            (active ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200');
+        });
+
+        const allDates = getSortedDates();
+        let filteredDates = allDates;
+        if (chartRange !== 'all' && allDates.length > 0) {
+          const daysNum = Number(chartRange);
+          const latestDate = allDates[allDates.length - 1];
+          const cutoff = addDays(latestDate, -(daysNum - 1));
+          filteredDates = allDates.filter(function (d) { return d >= cutoff; });
+        }
+
+        // Build continuous date axis for actuals
+        let axisDates = [];
+        if (filteredDates.length > 0) {
+          const startD = filteredDates[0];
+          const endD = filteredDates[filteredDates.length - 1];
+          let cursor = startD;
+          let guard = 0;
+          while (cursor <= endD && guard < 400) {
+            axisDates.push(cursor);
+            cursor = addDays(cursor, 1);
+            guard++;
+          }
+        } else {
+          axisDates = [currentDate];
+        }
+
+        const actualWeights = axisDates.map(function (d) {
+          const e = state.entries[d];
+          return e && typeof e.weight === 'number' && !isNaN(e.weight) ? e.weight : null;
+        });
+
+        const actualCals = axisDates.map(function (d) {
+          const e = state.entries[d];
+          const c = getDailyCalories(e);
+          return c > 0 ? c : null;
+        });
+
+        // Regression points from actualWeights
+        const regPoints = [];
+        let lastWeightIdx = -1;
+        let lastWeightVal = null;
+        actualWeights.forEach(function (w, idx) {
+          if (w !== null) {
+            regPoints.push({ x: idx, y: w });
+            lastWeightIdx = idx;
+            lastWeightVal = w;
+          }
+        });
+
+        const validCals = actualCals.filter(function (c) { return c !== null; });
+        const avgCal = validCals.length > 0
+          ? validCals.reduce(function (a, b) { return a + b; }, 0) / validCals.length
+          : null;
+
+        // Build forecast dates
+        const fullDates = axisDates.slice();
+        const futureCount = forecastDays;
+        const lastActualDate = axisDates[axisDates.length - 1];
+        for (let i = 1; i <= futureCount; i++) {
+          fullDates.push(addDays(lastActualDate, i));
+        }
+
+        const paddedActualWeights = actualWeights.concat(new Array(futureCount).fill(null));
+        const trendSeries = new Array(fullDates.length).fill(null);
+        const calPredSeries = new Array(fullDates.length).fill(null);
+
+        const reg = linearRegression(regPoints);
+        let trendEndWeight = null;
+        if (futureCount > 0 && reg && lastWeightIdx >= 0) {
+          trendSeries[lastWeightIdx] = lastWeightVal;
+          for (let x = lastWeightIdx + 1; x < fullDates.length; x++) {
+            const pred = lastWeightVal + reg.slope * (x - lastWeightIdx);
+            trendSeries[x] = Number(pred.toFixed(2));
+          }
+          trendEndWeight = trendSeries[fullDates.length - 1];
+        }
+
+        let calEndWeight = null;
+        if (futureCount > 0 && lastWeightIdx >= 0 && avgCal !== null) {
+          let simW = lastWeightVal;
+          calPredSeries[lastWeightIdx] = simW;
+          for (let x = lastWeightIdx + 1; x < fullDates.length; x++) {
+            const tdeeDay = calcTdee(simW, state.profile);
+            simW = simW + (avgCal - tdeeDay) / KCAL_PER_KG;
+            calPredSeries[x] = Number(simW.toFixed(2));
+          }
+          calEndWeight = calPredSeries[fullDates.length - 1];
+        }
+
+        // Update stats badges & prediction summary
+        const validWeights = actualWeights.filter(function (w) { return w !== null; });
+        if (validWeights.length > 0) {
+          const minW = Math.min.apply(null, validWeights);
+          const maxW = Math.max.apply(null, validWeights);
+          document.getElementById('weightStatsBadge').textContent = '最小 ' + minW.toFixed(1) + ' / 最大 ' + maxW.toFixed(1) + ' kg';
+        } else {
+          document.getElementById('weightStatsBadge').textContent = 'データなし';
+        }
+
+        if (validCals.length > 0) {
+          document.getElementById('calStatsBadge').textContent = '平均 ' + Math.round(avgCal).toLocaleString() + ' kcal';
+        } else {
+          document.getElementById('calStatsBadge').textContent = 'データなし';
+        }
+
+        const horizonLabel = futureCount > 0 ? futureCount + '日後' : '30日後';
+        const evalDays = futureCount > 0 ? futureCount : 30;
+        let displayTrend = trendEndWeight;
+        let displayCal = calEndWeight;
+        if (futureCount === 0 && lastWeightVal !== null) {
+          if (reg) displayTrend = lastWeightVal + reg.slope * evalDays;
+          if (avgCal !== null) {
+            let sw = lastWeightVal;
+            for (let k = 0; k < evalDays; k++) {
+              sw += (avgCal - calcTdee(sw, state.profile)) / KCAL_PER_KG;
+            }
+            displayCal = sw;
+          }
+        }
+
+        if (displayTrend !== null && lastWeightVal !== null) {
+          const d = displayTrend - lastWeightVal;
+          document.getElementById('predTrendVal').textContent = displayTrend.toFixed(1) + ' kg';
+          document.getElementById('predTrendSub').textContent = horizonLabel + ' (' + (d >= 0 ? '+' : '') + d.toFixed(1) + ' kg)';
+        } else {
+          document.getElementById('predTrendVal').textContent = '-- kg';
+          document.getElementById('predTrendSub').textContent = '2日以上の体重記録が必要';
+        }
+
+        if (displayCal !== null && lastWeightVal !== null) {
+          const d = displayCal - lastWeightVal;
+          document.getElementById('predCalVal').textContent = displayCal.toFixed(1) + ' kg';
+          document.getElementById('predCalSub').textContent = horizonLabel + ' (' + (d >= 0 ? '+' : '') + d.toFixed(1) + ' kg)';
+        } else {
+          document.getElementById('predCalVal').textContent = '-- kg';
+          document.getElementById('predCalSub').textContent = 'カロリー記録が必要';
+        }
+
+        const latestTdee = lastWeightVal !== null ? Math.round(calcTdee(lastWeightVal, state.profile)) : null;
+        if (avgCal !== null && latestTdee !== null) {
+          const gap = Math.round(avgCal - latestTdee);
+          document.getElementById('predMetaNote').textContent =
+            '期間平均 ' + Math.round(avgCal).toLocaleString() + ' kcal / 日、推定維持カロリー ' +
+            latestTdee.toLocaleString() + ' kcal / 日（差 ' + (gap >= 0 ? '+' : '') + gap.toLocaleString() +
+            ' kcal）。実績トレンドとカロリー逆算に差がある場合は、活動レベルや記録漏れの見直し目安になります。';
+        } else {
+          document.getElementById('predMetaNote').textContent =
+            '体重とカロリーを記録すると、実績トレンドと維持カロリー逆算の両方を比較表示します。';
+        }
+
+        // Compute Y-axis min/max for Weight Chart (not from 0)
+        const allWeightValues = paddedActualWeights
+          .concat(trendSeries)
+          .concat(calPredSeries)
+          .filter(function (v) { return v !== null && !isNaN(v); });
+        let weightYMin, weightYMax;
+        if (allWeightValues.length > 0) {
+          const rawMin = Math.min.apply(null, allWeightValues);
+          const rawMax = Math.max.apply(null, allWeightValues);
+          const span = Math.max(rawMax - rawMin, 1.0);
+          const pad = Math.max(0.4, span * 0.15);
+          weightYMin = Math.floor((rawMin - pad) * 2) / 2;
+          weightYMax = Math.ceil((rawMax + pad) * 2) / 2;
+        }
+
+        // Render Weight Chart
+        const wCtx = document.getElementById('weightChart').getContext('2d');
+        if (weightChartInstance) weightChartInstance.destroy();
+        weightChartInstance = new Chart(wCtx, {
+          type: 'line',
+          data: {
+            labels: fullDates.map(shortDateLabel),
+            datasets: [
+              {
+                label: '実測体重',
+                data: paddedActualWeights,
+                borderColor: '#059669',
+                backgroundColor: 'rgba(5, 150, 105, 0.10)',
+                borderWidth: 2.5,
+                pointRadius: axisDates.length > 35 ? 1.5 : 3,
+                pointBackgroundColor: '#059669',
+                tension: 0.2,
+                spanGaps: true,
+                fill: true
+              },
+              {
+                label: '実績トレンド予測',
+                data: trendSeries,
+                borderColor: '#14b8a6',
+                borderWidth: 2,
+                borderDash: [5, 4],
+                pointRadius: 0,
+                tension: 0,
+                spanGaps: true,
+                fill: false
+              },
+              {
+                label: 'カロリー逆算予測',
+                data: calPredSeries,
+                borderColor: '#4f46e5',
+                borderWidth: 2,
+                borderDash: [3, 4],
+                pointRadius: 0,
+                tension: 0.2,
+                spanGaps: true,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function (ctx) {
+                    if (ctx.parsed.y === null) return null;
+                    return ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(1) + ' kg';
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { maxTicksLimit: 7, font: { size: 11 }, color: '#64748b' }
+              },
+              y: {
+                min: weightYMin,
+                max: weightYMax,
+                grid: { color: '#f1f5f9' },
+                ticks: {
+                  font: { size: 11 },
+                  color: '#64748b',
+                  callback: function (v) { return Number(v).toFixed(1); }
+                }
+              }
+            }
+          }
+        });
+
+        // Compute Y-axis min/max for Calorie Chart (NOT starting from 0, near period min)
+        const refTdeeVal = latestTdee || Math.round(calcTdee(getLatestWeight(), state.profile));
+        const tdeeLineSeries = axisDates.map(function () { return refTdeeVal; });
+        const calPool = validCals.slice();
+        if (refTdeeVal > 0 && validCals.length > 0) calPool.push(refTdeeVal);
+
+        let calYMin, calYMax;
+        if (calPool.length > 0) {
+          const cMin = Math.min.apply(null, calPool);
+          const cMax = Math.max.apply(null, calPool);
+          const cSpan = Math.max(cMax - cMin, 200);
+          const cPad = Math.max(80, cSpan * 0.15);
+          calYMin = Math.max(0, Math.floor((cMin - cPad) / 50) * 50);
+          calYMax = Math.ceil((cMax + cPad) / 50) * 50;
+        }
+
+        // Render Calorie Chart
+        const cCtx = document.getElementById('calorieChart').getContext('2d');
+        if (calorieChartInstance) calorieChartInstance.destroy();
+        calorieChartInstance = new Chart(cCtx, {
+          type: 'line',
+          data: {
+            labels: axisDates.map(shortDateLabel),
+            datasets: [
+              {
+                label: '摂取カロリー',
+                data: actualCals,
+                borderColor: '#f59e0b',
+                backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                borderWidth: 2.5,
+                pointRadius: axisDates.length > 35 ? 1.5 : 3,
+                pointBackgroundColor: '#f59e0b',
+                tension: 0.2,
+                spanGaps: true,
+                fill: true
+              },
+              {
+                label: '推定維持カロリー',
+                data: tdeeLineSeries,
+                borderColor: '#94a3b8',
+                borderWidth: 1.5,
+                borderDash: [5, 5],
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function (ctx) {
+                    if (ctx.parsed.y === null) return null;
+                    return ctx.dataset.label + ': ' + Math.round(ctx.parsed.y).toLocaleString() + ' kcal';
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { maxTicksLimit: 7, font: { size: 11 }, color: '#64748b' }
+              },
+              y: {
+                min: calYMin,
+                max: calYMax,
+                grid: { color: '#f1f5f9' },
+                ticks: {
+                  font: { size: 11 },
+                  color: '#64748b',
+                  callback: function (v) { return Number(v).toLocaleString(); }
+                }
+              }
+            }
+          }
+        });
+
+        renderHistoryList(filteredDates);
+      }
+
+      function renderHistoryList(dates) {
+        const listEl = document.getElementById('historyList');
+        const countEl = document.getElementById('historyCount');
+        const rev = dates.slice().reverse();
+        countEl.textContent = rev.length + '件';
+        listEl.innerHTML = '';
+
+        if (rev.length === 0) {
+          listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">まだ記録がありません</p>';
+          return;
+        }
+
+        rev.forEach(function (d) {
+          const e = state.entries[d];
+          const wText = typeof e.weight === 'number' ? e.weight.toFixed(1) + ' kg' : '-- kg';
+          const cTotal = getDailyCalories(e);
+          const cText = cTotal > 0 ? cTotal.toLocaleString() + ' kcal' : '-- kcal';
+
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'w-full text-left py-2.5 px-1 hover:bg-slate-50 rounded-lg transition flex flex-col gap-0.5';
+          row.innerHTML =
+            '<div class="flex items-center justify-between w-full">' +
+              '<span class="text-xs font-semibold text-slate-700">' + d + '</span>' +
+              '<div class="flex items-center gap-3 text-xs">' +
+                '<span class="font-bold text-emerald-700">' + wText + '</span>' +
+                '<span class="font-semibold text-amber-600">' + cText + '</span>' +
+              '</div>' +
+            '</div>' +
+            (e.memo ? '<p class="text-[11px] text-slate-500 truncate">' + escapeHtml(e.memo) + '</p>' : '');
+
+          row.addEventListener('click', function () {
+            currentDate = d;
+            switchTab('record');
+          });
+          listEl.appendChild(row);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderSettingsTab() {
+        document.getElementById('profSex').value = state.profile.sex;
+        document.getElementById('profAge').value = state.profile.age;
+        document.getElementById('profHeight').value = state.profile.height;
+        document.getElementById('profActivity').value = String(state.profile.activity);
+
+        const latestW = getLatestWeight();
+        const bmr = Math.round(calcBmr(latestW, state.profile));
+        const tdee = Math.round(calcTdee(latestW, state.profile));
+        document.getElementById('settingsBmr').textContent = bmr.toLocaleString() + ' kcal';
+        document.getElementById('settingsTdee').textContent = tdee.toLocaleString() + ' kcal';
+
+        const simWeightEl = document.getElementById('simWeight');
+        const simIntakeEl = document.getElementById('simIntake');
+        if (!simWeightEl.value) simWeightEl.value = latestW.toFixed(1);
+        if (!simIntakeEl.value) simIntakeEl.value = String(Math.round(tdee - 250));
+        renderSimulator();
+      }
+
+      function renderSimulator() {
+        const w0 = Number(document.getElementById('simWeight').value);
+        const intake = Number(document.getElementById('simIntake').value);
+        const tbody = document.getElementById('simTableBody');
+        const eqEl = document.getElementById('simEquilibriumText');
+        tbody.innerHTML = '';
+
+        if (!w0 || w0 < 20 || !intake || intake < 300) {
+          tbody.innerHTML = '<tr><td colspan="4" class="py-3 text-center text-slate-400">開始体重と摂取カロリーを入力してください</td></tr>';
+          eqEl.textContent = '';
+          return;
+        }
+
+        let w = w0;
+        const checkpoints = [
+          { day: 0, label: '開始時' },
+          { day: 90, label: '3か月後' },
+          { day: 180, label: '6か月後' },
+          { day: 270, label: '9か月後' },
+          { day: 360, label: '12か月後' }
+        ];
+        const rows = [];
+        for (let d = 0; d <= 360; d++) {
+          const tdee = calcTdee(w, state.profile);
+          const cp = checkpoints.find(function (c) { return c.day === d; });
+          if (cp) {
+            rows.push({
+              label: cp.label,
+              weight: w,
+              diff: w - w0,
+              tdee: tdee
+            });
+          }
+          w = w + (intake - tdee) / KCAL_PER_KG;
+        }
+
+        rows.forEach(function (r) {
+          const tr = document.createElement('tr');
+          const diffStr = r.diff === 0 ? '±0.0 kg' : (r.diff > 0 ? '+' : '') + r.diff.toFixed(1) + ' kg';
+          const diffColor = r.diff < 0 ? 'text-emerald-600' : r.diff > 0 ? 'text-rose-500' : 'text-slate-400';
+          tr.innerHTML =
+            '<td class="py-2 px-3 font-medium">' + r.label + '</td>' +
+            '<td class="py-2 px-3 text-right font-bold">' + r.weight.toFixed(1) + ' kg</td>' +
+            '<td class="py-2 px-3 text-right font-semibold ' + diffColor + '">' + diffStr + '</td>' +
+            '<td class="py-2 px-3 text-right text-slate-500">' + Math.round(r.tdee).toLocaleString() + ' kcal</td>';
+          tbody.appendChild(tr);
+        });
+
+        const s = state.profile.sex === 'female' ? -161 : 5;
+        const wEq = (intake / state.profile.activity - 6.25 * state.profile.height + 5 * state.profile.age - s) / 10;
+        eqEl.textContent = 'この摂取カロリーを長く続けた場合の理論上の平衡体重（下げ止まり目安）: 約 ' + wEq.toFixed(1) + ' kg';
+      }
+
+      function switchTab(tabName) {
+        currentTab = tabName;
+        document.querySelectorAll('.tab-panel').forEach(function (p) {
+          p.classList.remove('active');
+        });
+        document.getElementById('panel-' + tabName).classList.add('active');
+
+        document.querySelectorAll('.nav-btn').forEach(function (btn) {
+          const active = btn.getAttribute('data-tab') === tabName;
+          btn.className = 'nav-btn flex flex-col items-center justify-center gap-1 transition ' +
+            (active ? 'text-emerald-600 font-semibold' : 'text-slate-400 font-medium hover:text-slate-600');
+        });
+
+        if (tabName === 'record') renderRecordTab();
+        if (tabName === 'charts') renderChartsTab();
+        if (tabName === 'settings') renderSettingsTab();
+      }
+
+      function bindEvents() {
+        // Bottom nav
+        document.querySelectorAll('.nav-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            switchTab(btn.getAttribute('data-tab'));
+          });
+        });
+
+        // Demo banner clear
+        document.getElementById('btnStartFresh').addEventListener('click', function () {
+          state.entries = {};
+          state.isDemo = false;
+          saveState(true);
+          updateDemoBanner();
+          renderRecordTab();
+          showToast('記録をクリアしました。今日から入力できます');
+        });
+
+        // Date navigation
+        document.getElementById('btnPrevDay').addEventListener('click', function () {
+          currentDate = addDays(currentDate, -1);
+          renderRecordTab();
+        });
+        document.getElementById('btnNextDay').addEventListener('click', function () {
+          currentDate = addDays(currentDate, 1);
+          renderRecordTab();
+        });
+        document.getElementById('btnToday').addEventListener('click', function () {
+          currentDate = formatDate(new Date());
+          renderRecordTab();
+        });
+        document.getElementById('datePicker').addEventListener('change', function (e) {
+          if (e.target.value) {
+            currentDate = e.target.value;
+            renderRecordTab();
+          }
+        });
+
+        // Weight input & stepper
+        function updateWeightFromInput(val) {
+          const entry = ensureEntry(currentDate);
+          if (val === '' || val === null) {
+            entry.weight = null;
+          } else {
+            const num = Number(val);
+            if (!isNaN(num) && num > 0 && num < 400) {
+              entry.weight = Math.round(num * 10) / 10;
+            }
+          }
+          saveState(true);
+          renderRecordTab();
+        }
+
+        document.getElementById('weightInput').addEventListener('change', function (e) {
+          updateWeightFromInput(e.target.value);
+        });
+        document.getElementById('btnWeightMinus').addEventListener('click', function () {
+          const cur = getEntry(currentDate).weight;
+          const base = typeof cur === 'number' ? cur : getLatestWeight();
+          updateWeightFromInput((base - 0.1).toFixed(1));
+        });
+        document.getElementById('btnWeightPlus').addEventListener('click', function () {
+          const cur = getEntry(currentDate).weight;
+          const base = typeof cur === 'number' ? cur : getLatestWeight();
+          updateWeightFromInput((base + 0.1).toFixed(1));
+        });
+
+        // Food form
+        document.getElementById('foodForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const nameEl = document.getElementById('foodNameInput');
+          const calEl = document.getElementById('foodCalInput');
+          addFoodItem(nameEl.value, calEl.value);
+          nameEl.value = '';
+          calEl.value = '';
+          nameEl.focus();
+        });
+
+        // Memo input
+        document.getElementById('memoInput').addEventListener('input', function (e) {
+          const entry = ensureEntry(currentDate);
+          entry.memo = e.target.value;
+          saveState(true);
+        });
+
+        // Chart controls
+        document.querySelectorAll('.range-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            chartRange = btn.getAttribute('data-range');
+            renderChartsTab();
+          });
+        });
+        document.querySelectorAll('.forecast-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            forecastDays = Number(btn.getAttribute('data-forecast'));
+            renderChartsTab();
+          });
+        });
+
+        // Profile inputs
+        function onProfileChange() {
+          state.profile.sex = document.getElementById('profSex').value;
+          const age = Number(document.getElementById('profAge').value);
+          const height = Number(document.getElementById('profHeight').value);
+          const act = Number(document.getElementById('profActivity').value);
+          if (age >= 10 && age <= 110) state.profile.age = age;
+          if (height >= 100 && height <= 230) state.profile.height = height;
+          if (act >= 1.0 && act <= 2.5) state.profile.activity = act;
+          saveState(true);
+          renderSettingsTab();
+        }
+        document.getElementById('profSex').addEventListener('change', onProfileChange);
+        document.getElementById('profAge').addEventListener('change', onProfileChange);
+        document.getElementById('profHeight').addEventListener('change', onProfileChange);
+        document.getElementById('profActivity').addEventListener('change', onProfileChange);
+
+        // Simulator inputs
+        document.getElementById('simWeight').addEventListener('input', renderSimulator);
+        document.getElementById('simIntake').addEventListener('input', renderSimulator);
+        document.getElementById('btnSimPreset95').addEventListener('click', function () {
+          document.getElementById('simWeight').value = '95.0';
+          document.getElementById('simIntake').value = '2400';
+          renderSimulator();
+          showToast('95kg・毎日2400kcalの試算を表示しました');
+        });
+
+        // Export / Import / Demo / Reset
+        document.getElementById('btnExportJson').addEventListener('click', function () {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'weight-backup-' + formatDate(new Date()) + '.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('バックアップファイルを保存しました');
+        });
+
+        document.getElementById('importJsonInput').addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (!parsed || typeof parsed !== 'object' || !parsed.entries) {
+                throw new Error('invalid');
+              }
+              state = {
+                profile: parsed.profile || state.profile,
+                entries: parsed.entries,
+                isDemo: false
+              };
+              saveState(true);
+              updateDemoBanner();
+              renderSettingsTab();
+              showToast('データを復元しました');
+            } catch (err) {
+              showToast('JSONファイルの形式が正しくありません');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btnLoadDemo').addEventListener('click', function () {
+          openConfirmModal(
+            'サンプルデータを読込',
+            '現在の記録を上書きして14日分のサンプルデータを読み込みますか？',
+            function () {
+              state = buildDemoData();
+              saveState(true);
+              updateDemoBanner();
+              renderSettingsTab();
+              showToast('サンプルデータを読み込みました');
+            }
+          );
+        });
+
+        document.getElementById('btnResetAll').addEventListener('click', function () {
+          openConfirmModal(
+            '全データを削除',
+            '保存されているすべての体重・食事・メモ記録を削除します。よろしいですか？',
+            function () {
+              state.entries = {};
+              state.isDemo = false;
+              saveState(true);
+              updateDemoBanner();
+              renderSettingsTab();
+              showToast('すべての記録を削除しました');
+            }
+          );
+        });
+
+        // Modal controls
+        document.getElementById('btnModalCancel').addEventListener('click', closeConfirmModal);
+        document.getElementById('btnModalConfirm').addEventListener('click', function () {
+          const fn = pendingModalAction;
+          closeConfirmModal();
+          if (typeof fn === 'function') fn();
+        });
+      }
+
+      // Init
+      loadState();
+      updateDemoBanner();
+      bindEvents();
+      renderRecordTab();
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    })();
+  </script>
 </body>
 </html>
